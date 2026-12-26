@@ -27,7 +27,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { AccountInfo } from '../../shared/types';
 import { TF_LABEL } from '../../shared/types';
 import { computeBarPhase } from '../chart/countdown';
-import { fmtPrice, fmtMoney } from '../format';
+import { fmtPrice, fmtMoney, pnlTone } from '../format';
+import type { LiveAccount } from './accountMath';
 
 /** A live quote the footer reads (mirrors the renderer QuoteVal — bid/ask/time). */
 export interface StatusQuote { bid: number; ask: number; time: number }
@@ -52,9 +53,9 @@ interface Props {
   quote?: StatusQuote;
   /** The active account's financials (balance/equity), or null when none is active. */
   account: AccountInfo | null;
-  /** Floating P&L for the active account (sum of open-position profit) — recomputed
-   *  per tick upstream and passed down so the footer does no per-tick work. */
-  floatingPnl: number;
+  /** The active account's equity and floating P&L — recomputed per tick upstream and
+   *  passed down so the footer does no per-tick work. */
+  live: LiveAccount;
   /** Live connection state for the active account. */
   connection: ConnectionSummary;
   /** Optional active-drawing-tool hint (e.g. "Trendline — click two points"). */
@@ -86,7 +87,7 @@ export function computeClock(localNowSec: number, offsetSec: number, timeframe: 
 }
 
 export function StatusBar({
-  activeSymbol, timeframe, quote, account, floatingPnl, connection, toolHint,
+  activeSymbol, timeframe, quote, account, live, connection, toolHint,
 }: Props) {
   // The ONE internal timer: a 1 Hz tick that re-renders the clock + countdown. Cleared
   // on unmount. Everything else is prop-driven (so it can't churn per market tick).
@@ -166,9 +167,9 @@ export function StatusBar({
           <span className="sb-k">bal</span>
           <span className="sb-v">{fmtMoney(account.balance)}</span>
           <span className="sb-k">eq</span>
-          <span className="sb-v">{fmtMoney(account.equity)}</span>
+          <span className="sb-v">{fmtMoney(live.equity)}</span>
           <span className="sb-k">P/L</span>
-          <span className={`sb-v sb-pl ${floatingPnl >= 0 ? 'sb-up' : 'sb-down'}`}>{fmtMoney(floatingPnl)}</span>
+          <span className={`sb-v sb-pl ${pnlTone(live.floating, 'sb-up', 'sb-down')}`}>{fmtMoney(live.floating)}</span>
           {account.currency && <span className="sb-ccy">{account.currency}</span>}
         </span>
       ) : (

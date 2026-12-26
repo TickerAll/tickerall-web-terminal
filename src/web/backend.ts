@@ -12,7 +12,7 @@
  * present and degrade gracefully when absent (the renderer feature-detects them).
  */
 import type {
-  AccountInfo, BrokerAccount, ChartBar, ConnectConfig, DealRow, HistoryRow, OrderRow,
+  AccountInfo, AccountState, BrokerAccount, ChartBar, ConnectConfig, DealRow, HistoryRow, OrderRow,
   PendingOrderRow, PlaceOrderReq, PositionRow, Quote, SymbolSpecLite,
   PositionPush, AccountPush, OrdersPush, ServerAlertsApi,
 } from '../shared/types';
@@ -87,6 +87,10 @@ export interface TerminalBackend {
 
   // ── Positions ──
   positions(accountId: string): Promise<PositionRow[]>;
+  /** The account's figures and its positions, from one answer. The terminal asks when a position opens, closes
+   *  or changes and when money moves, because the margin follows. Without it the margin is shown as not known
+   *  from the first such change on, and after the stream was down. */
+  account?(accountId: string): Promise<AccountState>;
 
   // ── Trading ──
   placeOrder(req: PlaceOrderReq): Promise<OpResult>;

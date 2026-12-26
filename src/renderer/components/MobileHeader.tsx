@@ -10,6 +10,7 @@
  *  muted label next to the symbol. */
 import { useState } from 'react';
 import { TF_LABEL } from '../../shared/types';
+import { pnlTone } from '../format';
 import type { MobileView } from './MobileNav';
 import { PERIODS, type Period } from './historyFilter';
 
@@ -17,7 +18,7 @@ interface Props {
   view: MobileView;
   activeSymbol: string | null;
   timeframe: number;
-  floatingPnl: number;
+  floatingPnl: number | null;
   hasConnection: boolean;
   onMenu: () => void;
   onNewOrder: () => void;
@@ -35,7 +36,7 @@ interface Props {
 }
 
 // P&L label is the signed number only — no currency suffix (implied by the account).
-const fmtPnl = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(2)}`;
+const fmtPnl = (n: number | null) => n === null ? '—' : `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(2)}`;
 
 export function MobileHeader({
   view, activeSymbol, timeframe, floatingPnl, hasConnection, onMenu, onNewOrder, onPickSymbol, onAddSymbol, period, onPeriodChange, indicatorSlot, canTrade = true,
@@ -64,7 +65,7 @@ export function MobileHeader({
         {menuBtn}
         <div className="m-head-titlewrap">
           <span className="m-head-title">Trade</span>
-          <span className={`m-head-sub ${floatingPnl >= 0 ? 'up' : 'down'}`}>{fmtPnl(floatingPnl)}</span>
+          <span className={`m-head-sub ${pnlTone(floatingPnl)}`}>{fmtPnl(floatingPnl)}</span>
         </div>
         {canTrade && <button className="m-head-add" aria-label="New order" disabled={!hasConnection || !activeSymbol} onClick={onNewOrder}>＋</button>}
       </header>

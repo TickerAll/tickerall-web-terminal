@@ -23,8 +23,8 @@ export interface LivePos {
   side: 'BUY' | 'SELL';
   entryPrice: number;
   volume: number;
-  profit: number;
-  currentPrice?: number;
+  profit: number | null;
+  currentPrice?: number | null;
 }
 
 export function recomputePositionPnl<T extends LivePos>(
@@ -34,6 +34,7 @@ export function recomputePositionPnl<T extends LivePos>(
   factor?: number | null,
 ): T {
   const close = p.side === 'BUY' ? bid : ask;
+  if (close === 0) return p; // a tick without a price
   // profit is recomputed per-tick ONLY via `factor` — the account-currency value of a 1.0 price
   // move per 1.0 lot, derived from the broker/the TickerAll API's own deposit-currency profit (see
   // deriveAccountPnlFactor). Correct for ANY deposit currency, no cross-rate needed. When there
@@ -66,10 +67,11 @@ export function recomputePositionPnl<T extends LivePos>(
 export function deriveAccountPnlFactor(p: {
   side: 'BUY' | 'SELL';
   entryPrice: number;
-  currentPrice: number;
+  currentPrice: number | null;
   volume: number;
-  profit: number;
+  profit: number | null;
 }): number | null {
+  if (p.currentPrice === null || p.profit === null) return null;
   const delta = p.side === 'BUY' ? p.currentPrice - p.entryPrice : p.entryPrice - p.currentPrice;
   const denom = delta * p.volume;
   if (!Number.isFinite(denom) || Math.abs(denom) < 1e-9) return null;

@@ -11,7 +11,7 @@
 
 import type {
   TerminalApi, AuthState, BrokerAccount, ConnectResult, NeedsPassword,
-  ConnectConfig, ChartBar, Quote, SymbolSpecLite, PositionRow, HistoryRow, OrderRow, DealRow, PendingOrderRow, PlaceOrderReq,
+  AccountState, ConnectConfig, ChartBar, Quote, SymbolSpecLite, HistoryRow, OrderRow, DealRow, PendingOrderRow, PlaceOrderReq,
   PositionPush, AccountPush, OrdersPush, ProfileSummary, PlatformInfo, HostNavItem,
   ServerAlertsApi,
 } from '../shared/types';
@@ -305,7 +305,7 @@ export class WebTerminalApi implements TerminalApi {
   private fire<T>(cbs: Array<(arg: T) => void>, arg: T): void { for (const cb of cbs) { try { cb(arg); } catch { /* listener error */ } } }
 
   // ── Positions / history / trading (delegated) ──
-  async positions(accountId: string): Promise<PositionRow[]> { return this.backend.positions(accountId); }
+  async account(accountId: string): Promise<AccountState> { return this.backend.account ? this.backend.account(accountId) : { positions: await this.backend.positions(accountId) }; }
   async symbolSpec(accountId: string, symbol: string): Promise<SymbolSpecLite | null> { return this.backend.symbolSpec(accountId, symbol); }
   async history(accountId: string, symbol?: string, limit = 100): Promise<HistoryRow[]> { return this.backend.history ? this.backend.history(accountId, symbol, limit) : []; }
   async ordersHistory(accountId: string, symbol?: string, limit = 100): Promise<OrderRow[]> { return this.backend.ordersHistory ? this.backend.ordersHistory(accountId, symbol, limit) : []; }

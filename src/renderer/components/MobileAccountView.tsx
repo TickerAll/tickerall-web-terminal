@@ -6,28 +6,22 @@
  *  elsewhere). Reached from the ☰ drawer. */
 import type { AccountInfo, BrokerAccount } from '../../shared/types';
 import { money } from './mobileFmt';
-import { liveFinancials } from './accountMath';
+import type { LiveAccount } from './accountMath';
 
 const platformLabel = (b?: string) => (b === 'mt5' ? 'MetaTrader 5' : b === 'mt4' ? 'MetaTrader 4' : (b ?? '—'));
 
-export function MobileAccountView({ info, broker, connecting = false, floatingPnl = 0, onClose }: {
+export function MobileAccountView({ info, broker, connecting = false, live: { equity, freeMargin, marginLevel }, onClose }: {
   info: AccountInfo | null;
   broker: BrokerAccount | null;
   /** True while the account is mid-(re)connect → amber dot. */
   connecting?: boolean;
-  /** Σ open-position floating P&L (live, per tick) — drives live equity/free-margin/level. */
-  floatingPnl?: number;
+  /** Equity / free margin / margin level, live per tick (shared with Toolbox + MobileTrade). */
+  live: LiveAccount;
   onClose: () => void;
 }) {
   // Status dot: green = hot/connected, amber = connecting, red = cold.
   const state: 'connected' | 'connecting' | 'cold' = connecting ? 'connecting' : (broker?.hot ? 'connected' : 'cold');
   const stateLabel = state === 'connected' ? 'Connected' : state === 'connecting' ? 'Connecting…' : 'Cold';
-
-  // Live financials (MT5-faithful, shared with Toolbox + MobileTrade via liveFinancials):
-  // equity = balance + Σ floating P&L; freeMargin = equity − margin; marginLevel = margin>0 ?
-  // equity/margin×100 : null. Balance comes live from the account push; margin is the snapshot.
-  const margin = info?.margin ?? 0;
-  const { equity, freeMargin, marginLevel } = liveFinancials(info?.balance, margin, floatingPnl);
 
   const details: [string, string][] = [
     ['Name', info?.name || '—'],
@@ -41,9 +35,9 @@ export function MobileAccountView({ info, broker, connecting = false, floatingPn
   ];
   const financials: [string, string][] = info ? [
     ['Balance', `${money(info.balance)}${info.currency ? ' ' + info.currency : ''}`],
-    ['Equity', equity != null ? money(equity) : '—'],
-    ['Margin', money(margin)],
-    ['Free margin', freeMargin != null ? money(freeMargin) : '—'],
+    ['Equity', money(equity)],
+    ['Margin', money(info.margin)],
+    ['Free margin', money(freeMargin)],
     ['Margin level', marginLevel != null ? `${marginLevel.toFixed(2)}%` : '—'],
   ] : [];
 

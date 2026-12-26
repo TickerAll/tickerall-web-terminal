@@ -7,7 +7,8 @@
 import { useMemo, useState } from 'react';
 import type { HistoryRow, OrderRow, DealRow } from '../../shared/types';
 import { px, pnl } from './mobileFmt';
-import { orderStateLabel } from '../format';
+import { orderStateLabel, pnlTone } from '../format';
+import { closedPnl } from './accountMath';
 import { type Period, parseT, periodRange } from './historyFilter';
 
 export function MobileHistory({ rows, period, orders = [], ordersAvailable = false, deals = [], dealsAvailable = false }: {
@@ -33,7 +34,7 @@ export function MobileHistory({ rows, period, orders = [], ordersAvailable = fal
     const [from, to] = periodRange(period);
     return deals.filter((d) => { const t = parseT(d.time); return t >= from && t < to; });
   }, [deals, period]);
-  const profit = filtered.reduce((s, r) => s + (r.profit ?? 0), 0);
+  const profit = closedPnl(filtered);
 
   const summary: [string, string, boolean][] = [
     ['Profit', pnl(profit), true],
@@ -58,7 +59,7 @@ export function MobileHistory({ rows, period, orders = [], ordersAvailable = fal
           <div className="m-acct-row" key={k}>
             <span className="m-acct-k">{k}:</span>
             <span className="m-acct-led" aria-hidden="true" />
-            <span className={`m-acct-v ${colour ? (profit >= 0 ? 'm-up' : 'm-down') : ''}`}>{v}</span>
+            <span className={`m-acct-v ${colour ? pnlTone(profit, 'm-up', 'm-down') : ''}`}>{v}</span>
           </div>
         ))}
       </div>
@@ -76,7 +77,7 @@ export function MobileHistory({ rows, period, orders = [], ordersAvailable = fal
             </div>
             <div className="m-row-right">
               <div className="m-row-time">{r.closeTime || r.openTime}</div>
-              <div className={`m-row-pnl ${(r.profit ?? 0) >= 0 ? 'm-up' : 'm-down'}`}>{pnl(r.profit ?? 0)}</div>
+              <div className={`m-row-pnl ${pnlTone(r.profit, 'm-up', 'm-down')}`}>{pnl(r.profit)}</div>
             </div>
           </div>
         ))

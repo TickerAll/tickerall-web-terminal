@@ -1,15 +1,18 @@
 /** Price formatting — MT5-ish digit heuristic until per-symbol digits are wired
  *  (FX majors 5dp, JPY/indices 3dp, metals/crypto 2dp). Display-only. */
-export function fmtPrice(p: number | undefined): string {
-  if (p === undefined || !isFinite(p)) return '—';
+export function fmtPrice(p: number | null | undefined): string {
+  if (p == null || !isFinite(p)) return '—';
   const d = p >= 1000 ? 2 : p >= 50 ? 3 : 5;
   return p.toFixed(d);
 }
 
-export function fmtMoney(n: number | undefined): string {
-  if (n === undefined || !isFinite(n)) return '—';
+export function fmtMoney(n: number | null | undefined): string {
+  if (n == null || !isFinite(n)) return '—';
   return n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
+
+/** The colour class of a profit or loss. One that is not known has none. */
+export const pnlTone = (n: number | null, up = 'up', down = 'down'): string => (n === null ? '' : n >= 0 ? up : down);
 
 export function fmtSigned(n: number): string {
   return `${n >= 0 ? '' : ''}${fmtMoney(n)}`;
