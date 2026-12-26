@@ -44,6 +44,8 @@ import { MobileTradeBand } from './MobileTradeBand';
 import { MobileSymbolPicker } from './MobileSymbolPicker';
 import { MobileTfRadial } from './MobileTfRadial';
 import { MobileAccountView } from './MobileAccountView';
+import { liveAccount } from './accountMath';
+import { accountReader, marginWatch, withoutMargin } from '../accountReads';
 import { ModifyDialog, type ModifyTarget } from './ModifyDialog';
 import { px as fmtPx } from './mobileFmt';
 import { CommandPalette } from '../command/CommandPalette';
@@ -134,6 +136,14 @@ export function Terminal({ user, onLogout }: { user?: AuthUser; onLogout: () => 
   // need the CURRENT account list without re-subscribing on every connect/disconnect.
   const connectedRef = useRef<Record<string, ConnAcct>>({});
   useEffect(() => { connectedRef.current = connected; }, [connected]);
+  // An event that changes the margin reads the account again. The stream tells the positions, so only our
+  // own trades and a stream that was down take them from the answer too.
+  const [{ margins, reads }] = useState(() => ({ margins: marginWatch(), reads: accountReader((id) => api.account(id)) }));
+  const refreshAccount = useCallback(async (id: string, positions: boolean) => {
+    const got = await reads.read(id);
+    if (got) setConnected((prev) => (prev[id] ? { ...prev, [id]: { ...prev[id]!, info: got.info === undefined ? prev[id]!.info : got.info ?? withoutMargin(prev[id]!.info), ...(positions ? { positions: got.positions } : {}) } } : prev));
+    return got;
+  }, [reads]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [connecting, setConnecting] = useState<Set<string>>(new Set()); // accountIds mid-connect
   const [activeSymbol, setActiveSymbol] = useState<string | null>(null);
@@ -424,17 +434,20 @@ export function Terminal({ user, onLogout }: { user?: AuthUser; onLogout: () => 
     });
 
     api.onPosition((p: PositionPush) => {
+      const change = margins.changedBy(p);
       setConnected((prev) => {
         const acc = prev[p.accountId];
         if (!acc) return prev;
+        const info = change === 'moved' ? withoutMargin(acc.info) : acc.info;
         let positions = acc.positions;
         if (p.event === 'position-closed') positions = positions.filter((x) => x.ticket !== p.position.ticket);
         else {
           const i = positions.findIndex((x) => x.ticket === p.position.ticket);
           positions = i >= 0 ? positions.map((x) => (x.ticket === p.position.ticket ? p.position : x)) : [...positions, p.position];
         }
-        return { ...prev, [p.accountId]: { ...acc, positions } };
+        return { ...prev, [p.accountId]: { ...acc, info, positions } };
       });
+      if (change === 'moved' || (change === 'priced' && connectedRef.current[p.accountId]?.info?.margin === null)) void refreshAccount(p.accountId, false);
       if (p.event !== 'position-closed') {
         // Recover the account-currency P&L factor from the broker's authoritative profit so the
         // per-tick recompute stays in the deposit currency (no cross-rate needed). Keep the last
@@ -472,8 +485,10 @@ export function Terminal({ user, onLogout }: { user?: AuthUser; onLogout: () => 
       setConnected((prev) => {
         const acc = prev[a.accountId];
         if (!acc || !acc.info) return prev;
-        return { ...prev, [a.accountId]: { ...acc, info: { ...acc.info, balance: a.balance } } };
+        return { ...prev, [a.accountId]: { ...acc, info: { ...acc.info, balance: a.balance, ...(a.margin === undefined ? {} : { margin: a.margin }) } } };
       });
+      // A push that says the margin needs no read, but it is newer than one that is out.
+      if (a.margin === undefined || reads.busy(a.accountId)) void refreshAccount(a.accountId, false);
     });
 
     api.onLog((m: string) => log(m));
@@ -489,11 +504,9 @@ export function Terminal({ user, onLogout }: { user?: AuthUser; onLogout: () => 
     api.onStreamReconnect?.(() => {
       const ids = Object.keys(connectedRef.current);
       if (ids.length) log(`stream reconnected — resyncing ${ids.length} account(s)`);
-      for (const id of ids) {
-        void api.positions(id)
-          .then((positions) => setConnected((prev) => (prev[id] ? { ...prev, [id]: { ...prev[id]!, positions } } : prev)))
-          .catch(() => {});
-      }
+      // What happened in the meantime is not known, and with it the margin.
+      setConnected((prev) => Object.fromEntries(Object.entries(prev).map(([id, a]) => [id, { ...a, info: withoutMargin(a.info) }])));
+      for (const id of ids) void refreshAccount(id, true);
       const { id, sym } = liveUi.current;
       if (id && sym) void api.history(id, sym, 300)
         .then((h) => setHistoryBySymbol((prev) => ({ ...prev, [sym]: h })))
@@ -528,6 +541,7 @@ export function Terminal({ user, onLogout }: { user?: AuthUser; onLogout: () => 
     }
     restoredWatch.current.add(res.accountId);
     setConnected((prev) => ({ ...prev, [res.accountId]: acct }));
+    margins.seed(res.accountId, res.positions);
     seedTradeSounds(res.accountId, res.positions); // existing trades don't chime on connect ()
     res.positions.forEach((p) => ensurePositionSymbol(res.accountId, p.symbol)); // live P&L
     if (makeActive) {
@@ -668,9 +682,6 @@ export function Terminal({ user, onLogout }: { user?: AuthUser; onLogout: () => 
   };
 
   // ── Trading ────────────────────────────────────────────────────────────────
-  const refreshPositions = (id: string) => {
-    void api.positions(id).then((positions) => setConnected((prev) => (prev[id] ? { ...prev, [id]: { ...prev[id]!, positions } } : prev))).catch(() => {});
-  };
   const refreshPending = (id: string) => { void api.listPendingOrders?.(id)?.then(setPending).catch(() => {}); };
 
   const placeOrder = async (req: { symbol: string; side: 'BUY' | 'SELL'; volume: number; type?: 'market' | 'limit' | 'stop'; price?: number; stopLoss?: number; takeProfit?: number; comment?: string }) => {
@@ -703,11 +714,10 @@ export function Terminal({ user, onLogout }: { user?: AuthUser; onLogout: () => 
       // its display is verbatim everywhere). Broker ground truth (MT5 app) then tells a real
       // execution flip from a readback-decode bug. Symbol-matched (netting = one per symbol),
       // since a market order's result ticket can differ from the position ticket.
-      void api.positions(activeId).then((positions) => {
-        setConnected((prev) => (prev[activeId] ? { ...prev, [activeId]: { ...prev[activeId]!, positions } } : prev));
-        const pos = positions.find((p) => p.symbol === req.symbol);
+      void refreshAccount(activeId, true).then((got) => {
+        const pos = got?.positions.find((p) => p.symbol === req.symbol);
         if (pos) log(`position readback (${pos.symbol}): ${pos.side} ${pos.volume}`);
-      }).catch(() => {});
+      });
     }
   };
 
@@ -715,7 +725,7 @@ export function Terminal({ user, onLogout }: { user?: AuthUser; onLogout: () => 
     if (!tradingEnabled || !activeId) return;
     const r = await api.closePosition(activeId, ticket);
     log(r.ok ? r.message : `close failed — ${r.message}`);
-    if (r.ok) { refreshPositions(activeId); void api.history(activeId, undefined, 100).then(setHistory).catch(() => {}); }
+    if (r.ok) { void refreshAccount(activeId, true); void api.history(activeId, undefined, 100).then(setHistory).catch(() => {}); }
   };
 
   // Modify a position's S/L · T/P, or a pending order's trigger price · S/L · T/P. The
@@ -730,7 +740,7 @@ export function Terminal({ user, onLogout }: { user?: AuthUser; onLogout: () => 
     log(r.ok ? r.message : `modify failed — ${r.message}`);
     setModifyBusy(false);
     if (r.ok) {
-      if (modifyTarget.kind === 'position') refreshPositions(activeId); else refreshPending(activeId);
+      if (modifyTarget.kind === 'position') void refreshAccount(activeId, true); else refreshPending(activeId);
       setModifyTarget(null);
     }
   };
@@ -812,8 +822,8 @@ export function Terminal({ user, onLogout }: { user?: AuthUser; onLogout: () => 
     if (toolboxTab === 'trade' && activeId) {
       // Backfill open positions on Trade-tab open: a live position-opened push can be
       // missed during a stream hiccup (no full reconnect), so reconcile against the
-      // authoritative REST list whenever the tab is shown — mirrors refreshPositions.
-      void api.positions(activeId).then((positions) => setConnected((prev) => (prev[activeId] ? { ...prev, [activeId]: { ...prev[activeId]!, positions } } : prev))).catch(() => {});
+      // authoritative REST list whenever the tab is shown.
+      void refreshAccount(activeId, true);
       void api.listPendingOrders?.(activeId).then(setPending).catch(() => {});
     }
   }, [toolboxTab, activeId]);
@@ -1149,7 +1159,7 @@ export function Terminal({ user, onLogout }: { user?: AuthUser; onLogout: () => 
     connecting: connecting.size,
     label: activeAcct?.label.split('·')[0]?.trim(),
   };
-  const sbFloatingPnl = activeOpenPositions.reduce((s, p) => s + p.profit, 0);
+  const live = liveAccount(activeAcctView);
 
   // Command palette (Cmd/Ctrl-K) — register the standard commands with live context.
   const themeNow = useTheme();
@@ -1249,7 +1259,7 @@ export function Terminal({ user, onLogout }: { user?: AuthUser; onLogout: () => 
       id: `c${h.ticket}`, source: 'real', side: normSide(h.side), open: false,
       openTime: tradeTimeSec(h.openTime), openPrice: h.openPrice,
       closeTime: tradeTimeSec(h.closeTime) ?? undefined, closePrice: h.closePrice,
-      profit: h.profit ?? 0, volume: h.volume,
+      profit: h.profit, volume: h.volume,
     }));
     // A ticket present in closed history is definitively CLOSED — never draw it as open.
     // If a `position-closed` push was missed during a stream drop, the position lingers in
@@ -1493,6 +1503,7 @@ export function Terminal({ user, onLogout }: { user?: AuthUser; onLogout: () => 
         <MobileTrade
           account={activeAcct?.info ?? null}
           positions={activeOpenPositions}
+          live={live}
           pending={pending}
           pendingAvailable={typeof api.listPendingOrders === 'function'}
           onSelect={mobileSelectSymbol}
@@ -1544,7 +1555,7 @@ export function Terminal({ user, onLogout }: { user?: AuthUser; onLogout: () => 
           canTrade={tradingEnabled}
           activeSymbol={activeSymbol}
           timeframe={timeframe}
-          floatingPnl={sbFloatingPnl}
+          floatingPnl={live.floating}
           hasConnection={!!activeAcct}
           onMenu={() => setDrawerLeft((v) => !v)}
           onNewOrder={() => { if (activeSymbol) setOrderFor(activeSymbol); }}
@@ -1758,7 +1769,7 @@ export function Terminal({ user, onLogout }: { user?: AuthUser; onLogout: () => 
           info={activeAcct?.info ?? null}
           broker={accounts.find((a) => a.id === activeId) ?? null}
           connecting={activeId ? connecting.has(activeId) : false}
-          floatingPnl={sbFloatingPnl}
+          live={live}
           onClose={() => setMobileAccountOpen(false)}
         />
       )}
@@ -1809,7 +1820,7 @@ export function Terminal({ user, onLogout }: { user?: AuthUser; onLogout: () => 
         timeframe={timeframe}
         quote={activeSymbol ? activeQuotes[activeSymbol] : undefined}
         account={activeAcct?.info ?? null}
-        floatingPnl={sbFloatingPnl}
+        live={live}
         connection={sbConnection}
       />
 

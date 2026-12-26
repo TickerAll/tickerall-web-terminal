@@ -128,7 +128,7 @@ type Sub =
   | { kind: 'account'; accountId: string };
 
 const HEARTBEAT_MS = 25_000;
-const HEARTBEAT_TIMEOUT_MS = 10_000;
+export const HEARTBEAT_TIMEOUT_MS = 10_000;
 const BACKOFF_MS = [1_000, 2_000, 4_000, 8_000, 16_000, 30_000];
 
 export class ApiStream {

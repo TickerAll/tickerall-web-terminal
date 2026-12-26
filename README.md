@@ -132,6 +132,7 @@ export function createMyBackend(opts: { getToken: () => Promise<string> }): Term
     },
 
     // ── Optional — add to light up the matching UI ──
+    // account (the figures and the positions in one answer: keeps the margin right after a trade),
     // history, ordersHistory, dealsHistory, listPendingOrders,
     // modifyPendingOrder, cancelPendingOrder, removeAccount, serverAlerts
   };

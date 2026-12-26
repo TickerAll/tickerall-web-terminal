@@ -7,19 +7,19 @@
  * the terminal — and any alternative backend — never sees them.
  */
 import type {
-  AccountInfo, BrokerAccount, ChartBar, ConnectConfig, DealRow, HistoryRow, OrderRow,
+  AccountInfo, AccountState, BrokerAccount, ChartBar, ConnectConfig, DealRow, HistoryRow, OrderRow,
   PendingOrderRow, PlaceOrderReq, PositionRow, PositionPushEvent, SymbolSpecLite,
   ServerAlertRow, ServerAlertsApi,
 } from '../shared/types';
-import { ApiError, ApiHttp, ApiStream, type ApiConfig } from './apiClient';
+import { ApiError, ApiHttp, ApiStream, HEARTBEAT_TIMEOUT_MS, type ApiConfig } from './apiClient';
 import type {
   AccountConnection, BackendStream, BackendStreamHandlers, CandlesRequest, OpResult, TerminalBackend,
 } from './backend';
 
 // ── API wire shapes (the fields this backend consumes) ──
 interface ApiAccountListItem { id: string; broker: string; server: string; accountNumber: string; isDemo: boolean; status: string; hot: boolean }
-interface ApiSdkPosition { ticket: number; symbol: string; side: 'BUY' | 'SELL'; volume: number; entryPrice?: number; currentPrice?: number; profit?: number; stopLoss?: number; takeProfit?: number; swap?: number; comment?: string; openTime?: string }
-interface ApiSdkAccountInfo { login?: number; name?: string; currency?: string; balance: number; equity?: number; margin?: number; freeMargin?: number; marginLevel?: number | null; leverage: number }
+interface ApiSdkPosition { ticket: number; symbol: string; side: 'BUY' | 'SELL'; volume: number; entryPrice?: number; currentPrice?: number | null; profit?: number | null; stopLoss?: number; takeProfit?: number; swap?: number; commission?: number; comment?: string; openTime?: string }
+interface ApiSdkAccountInfo { login?: number; name?: string; currency?: string; balance: number; equity?: number | null; margin?: number | null; freeMargin?: number | null; marginLevel?: number | null; leverage: number }
 interface ApiAccountDetail { status: string; account: ApiSdkAccountInfo | null; positions: ApiSdkPosition[]; server: string; accountNumber: string; broker: string; isDemo: boolean }
 interface ApiCandle { timestamp: number; open: number; high: number; low: number; close: number }
 interface ApiSymbolSpec { name: string; digits?: number; point?: number; tickValue?: number; tickValueAccount?: number; contractSize?: number; volumeMin?: number; volumeStep?: number }
@@ -37,22 +37,22 @@ const tfMinutes = (tf: number): number => TF_MINUTES[tf] ?? 60;
 const enc = encodeURIComponent;
 const toChartBar = (b: ApiCandle): ChartBar => ({ time: Math.floor(b.timestamp / 60) * 60, open: b.open, high: b.high, low: b.low, close: b.close });
 
+// The API returns null while a value is not known. It stays null up to the screen; 0 is a value.
 function mapPosition(p: ApiSdkPosition): PositionRow {
   return {
     ticket: p.ticket, symbol: p.symbol, side: p.side, volume: p.volume,
-    entryPrice: p.entryPrice ?? 0, currentPrice: p.currentPrice ?? 0, profit: p.profit ?? 0,
-    stopLoss: p.stopLoss ?? 0, takeProfit: p.takeProfit ?? 0, swap: p.swap ?? 0,
+    entryPrice: p.entryPrice ?? 0, currentPrice: p.currentPrice ?? null, profit: p.profit ?? null,
+    stopLoss: p.stopLoss ?? 0, takeProfit: p.takeProfit ?? 0, swap: p.swap ?? 0, commission: p.commission,
     comment: p.comment ?? '', openTime: p.openTime,
   };
 }
 function mapAccountInfo(a: ApiSdkAccountInfo | null): AccountInfo | null {
   if (!a) return null;
-  const equity = a.equity ?? a.balance;
   // Never default a missing currency to 'USD' — that silently mislabels a non-USD
   // account. Empty = unknown; display sites omit the label rather than show a wrong one.
   return {
-    login: a.login, name: a.name, currency: a.currency ?? '', balance: a.balance, equity,
-    margin: a.margin ?? 0, freeMargin: a.freeMargin ?? equity, marginLevel: a.marginLevel ?? null, leverage: a.leverage,
+    login: a.login, name: a.name, currency: a.currency ?? '', balance: a.balance, equity: a.equity ?? null,
+    margin: a.margin ?? null, freeMargin: a.freeMargin ?? null, marginLevel: a.marginLevel ?? null, leverage: a.leverage,
   };
 }
 function mapHistory(t: ApiHistoryTrade): HistoryRow {
@@ -165,9 +165,10 @@ class TickerallBackend implements TerminalBackend {
   }
 
   // ── Positions / history ──
-  async positions(accountId: string): Promise<PositionRow[]> {
-    const detail = await this.http.request<ApiAccountDetail>('GET', `/v1/accounts/${enc(accountId)}`);
-    return detail.status === 'online' ? detail.positions.map(mapPosition) : [];
+  async positions(accountId: string): Promise<PositionRow[]> { return (await this.account(accountId)).positions; }
+  async account(accountId: string): Promise<AccountState> {
+    const detail = await this.http.request<ApiAccountDetail>('GET', `/v1/accounts/${enc(accountId)}`, { signal: AbortSignal.timeout(HEARTBEAT_TIMEOUT_MS) });
+    return detail.status === 'online' ? { info: mapAccountInfo(detail.account), positions: detail.positions.map(mapPosition) } : { info: null, positions: [] };
   }
   async history(accountId: string, symbol?: string, limit = 100): Promise<HistoryRow[]> {
     const q = new URLSearchParams(); if (symbol) q.set('symbol', symbol); q.set('limit', String(limit));
@@ -248,8 +249,8 @@ class TickerallBackend implements TerminalBackend {
       h.onPosition({ accountId: p.accountId, event: POS_EVENT[p.event] ?? 'position-updated', position: mapPosition(p.position) }));
     s.on('orders', (o: { accountId: string; orders: ApiPendingOrder[] }) =>
       h.onOrders({ accountId: o.accountId, orders: o.orders.map(mapPending) }));
-    s.on('account', (a: { accountId: string; snapshot: { balance: number; group?: string } }) =>
-      h.onAccount({ accountId: a.accountId, balance: a.snapshot.balance, group: a.snapshot.group ?? '' }));
+    s.on('account', (a: { accountId: string; snapshot: { balance: number; group?: string; margin?: number | null } }) =>
+      h.onAccount({ accountId: a.accountId, balance: a.snapshot.balance, group: a.snapshot.group ?? '', ...(typeof a.snapshot.margin === 'number' ? { margin: a.snapshot.margin } : {}) })); // most pushes have only the balance
     s.on('log', (m: string) => h.onLog(m));
     s.on('reconnect', () => h.onReconnect());
     s.on('state', (st: 'connected' | 'reconnecting') => h.onState(st));

@@ -59,15 +59,15 @@ export interface BrokerAccount {
   remembered?: boolean;
 }
 
-/** Live account financials, the subset the Trade panel shows. */
+/** Live account financials, the subset the Trade panel shows. null = not known (yet), never 0. */
 export interface AccountInfo {
   login?: number;
   name?: string;
   currency: string;
   balance: number;
-  equity: number;
-  margin: number;
-  freeMargin: number;
+  equity: number | null;
+  margin: number | null;
+  freeMargin: number | null;
   marginLevel: number | null;
   leverage: number;
 }
@@ -132,11 +132,13 @@ export interface PositionRow {
   side: 'BUY' | 'SELL';
   volume: number;
   entryPrice: number;
-  currentPrice: number;
-  profit: number;
+  /** null, like `profit`, while it is not known. */
+  currentPrice: number | null;
+  profit: number | null;
   stopLoss: number;
   takeProfit: number;
   swap: number;
+  commission?: number;
   comment: string;
   /** When the position was opened (ISO/epoch string from the broker), if known —
    *  used to place the on-chart open-trade arrow + line at the open time. */
@@ -222,7 +224,11 @@ export interface PlaceOrderReq {
 
 export type PositionPushEvent = 'position-opened' | 'position-updated' | 'position-closed';
 export interface PositionPush { accountId: string; event: PositionPushEvent; position: PositionRow }
-export interface AccountPush { accountId: string; balance: number; group: string }
+/** `margin`: absent when the push does not say it. */
+export interface AccountPush { accountId: string; balance: number; group: string; margin?: number }
+/** An account as it is now, from one answer. `info`: null when it is not known, as while the account is offline;
+ *  absent when the backend never says it. */
+export interface AccountState { info?: AccountInfo | null; positions: PositionRow[] }
 export interface OrdersPush { accountId: string; orders: PendingOrderRow[] }
 
 // ── Chart trade markers ──────────────────────────────────────────────────────
@@ -431,7 +437,8 @@ export interface TerminalApi {
   serverAlerts?: ServerAlertsApi;
 
   // Positions / history / trading
-  positions(accountId: string): Promise<PositionRow[]>;
+  /** The account and its positions as they are now. */
+  account(accountId: string): Promise<AccountState>;
   /** Per-symbol spec for live P&L (point / tickValue / contractSize). */
   symbolSpec(accountId: string, symbol: string): Promise<SymbolSpecLite | null>;
   history(accountId: string, symbol?: string, limit?: number): Promise<HistoryRow[]>;

@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 import type { ConnAcct } from '../types';
 import type { HistoryRow, OrderRow, DealRow, PositionRow, PendingOrderRow } from '../../shared/types';
-import { fmtMoney, fmtPrice, fmtTradeTime, orderStateLabel } from '../format';
+import { fmtMoney, fmtPrice, fmtTradeTime, orderStateLabel, pnlTone } from '../format';
 import { AlertsPanel } from '../alerts/AlertsPanel';
 import { type Period, PERIODS, parseT, periodRange } from './historyFilter';
-import { liveFinancials } from './accountMath';
+import { closedPnl, liveAccount } from './accountMath';
 
 export type ToolboxTab = 'trade' | 'history' | 'journal' | 'alerts';
 
@@ -49,10 +49,9 @@ export function Toolbox({
 }) {
   const info = acct?.info ?? null;
   const positions = acct?.positions ?? [];
-  const floating = positions.reduce((s, p) => s + p.profit, 0);
   // Equity/free-margin/margin-level are LIVE-derived (the WS account-update carries only balance,
   // so info.equity/freeMargin/marginLevel freeze at connect time). Recompute per tick (§MT5).
-  const live = liveFinancials(info?.balance, info?.margin ?? 0, floating);
+  const live = liveAccount(acct);
 
   // History → Positions / Orders / Deals sub-tab + the time-range filter. Filtering is
   // client-side over the loaded rows, identical to mobile (deps on `period`, not the live
@@ -70,7 +69,7 @@ export function Toolbox({
     const [from, to] = periodRange(period);
     return deals.filter((d) => { const t = parseT(d.time); return t >= from && t < to; });
   }, [deals, period]);
-  const histProfit = histRows.reduce((s, r) => s + (r.profit ?? 0), 0);
+  const histProfit = closedPnl(histRows);
 
   return (
     <div className="toolbox">
@@ -89,11 +88,11 @@ export function Toolbox({
               {info ? (
                 <>
                   <Stat k="Balance" v={`${fmtMoney(info.balance)}${info.currency ? ' ' + info.currency : ''}`} />
-                  <Stat k="Equity" v={fmtMoney(live.equity ?? undefined)} />
+                  <Stat k="Equity" v={fmtMoney(live.equity)} />
                   <Stat k="Margin" v={fmtMoney(info.margin)} />
-                  <Stat k="Free margin" v={fmtMoney(live.freeMargin ?? undefined)} />
+                  <Stat k="Free margin" v={fmtMoney(live.freeMargin)} />
                   <Stat k="Margin level" v={live.marginLevel === null ? '—' : `${live.marginLevel.toFixed(1)}%`} />
-                  <Stat k="Floating P/L" v={fmtMoney(floating)} cls={floating >= 0 ? 'up' : 'down'} />
+                  <Stat k="Floating P/L" v={fmtMoney(live.floating)} cls={pnlTone(live.floating)} />
                 </>
               ) : <span className="muted tiny">Connect an account to see its balance.</span>}
             </div>
@@ -110,7 +109,7 @@ export function Toolbox({
                     <td className="num">{fmtPrice(p.currentPrice)}</td>
                     <td className="num">{p.stopLoss ? fmtPrice(p.stopLoss) : '—'}</td>
                     <td className="num">{p.takeProfit ? fmtPrice(p.takeProfit) : '—'}</td>
-                    <td className={`num ${p.profit >= 0 ? 'up' : 'down'}`}>{fmtMoney(p.profit)}</td>
+                    <td className={`num ${pnlTone(p.profit)}`}>{fmtMoney(p.profit)}</td>
                     <td className="x tb-rowacts">
                       {canTrade && onModifyPosition && <button className="rm" title="Modify S/L · T/P" onClick={() => onModifyPosition(p)}>✎</button>}
                       {canTrade && <button className="rm" title="Close position" onClick={() => onClose(p.ticket)}>×</button>}
@@ -160,7 +159,7 @@ export function Toolbox({
               </div>
               <div className="tb-hist-right">
                 {histTab === 'positions' && histRows.length > 0 && (
-                  <span className="tb-hist-total">Profit: <b className={histProfit >= 0 ? 'up' : 'down'}>{fmtMoney(histProfit)}</b></span>
+                  <span className="tb-hist-total">Profit: <b className={pnlTone(histProfit)}>{fmtMoney(histProfit)}</b></span>
                 )}
                 <select className="tb-period" value={period} onChange={(e) => onPeriodChange(e.target.value as Period)}>
                   {PERIODS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
@@ -180,7 +179,7 @@ export function Toolbox({
                       <td className="num">{fmtPrice(h.openPrice)}</td>
                       <td className="num">{fmtPrice(h.closePrice)}</td>
                       <td className="tiny">{fmtTradeTime(h.closeTime)}</td>
-                      <td className={`num ${(h.profit ?? 0) >= 0 ? 'up' : 'down'}`}>{h.profit === null ? '—' : fmtMoney(h.profit)}</td>
+                      <td className={`num ${pnlTone(h.profit)}`}>{fmtMoney(h.profit)}</td>
                     </tr>
                   ))}
                   {histRows.length === 0 && <tr><td colSpan={7} className="muted tiny" style={{ padding: '10px 8px' }}>No closed trades for this period.</td></tr>}

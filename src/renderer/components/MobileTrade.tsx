@@ -6,14 +6,18 @@ import { useState } from 'react';
 import type { AccountInfo, PositionRow, PendingOrderRow } from '../../shared/types';
 import { money, px, pnl } from './mobileFmt';
 import { MobilePositionRow } from './MobilePositionRow';
-import { liveFinancials } from './accountMath';
+import type { LiveAccount } from './accountMath';
+import { pnlTone } from '../format';
 
 export function MobileTrade({
-  account, positions, pending = [], pendingAvailable = false,
+  account, positions, live, pending = [], pendingAvailable = false,
   onSelect, onClose, onModify, onModifyPending, onCancelPending, canTrade = true,
 }: {
   account: AccountInfo | null;
   positions: PositionRow[];
+  /** Equity / free margin / margin level, recomputed per tick upstream: the WS account-update carries only
+   *  balance, so account.equity freezes at connect time (§MT5). */
+  live: LiveAccount;
   pending?: PendingOrderRow[];
   pendingAvailable?: boolean;
   onSelect: (symbol: string) => void;
@@ -25,16 +29,12 @@ export function MobileTrade({
   canTrade?: boolean;
 }) {
   const [menuFor, setMenuFor] = useState<PositionRow | null>(null); // long-press action menu target
-  // Equity/free-margin/margin-level are LIVE-derived from balance + Σ floating P&L — the WS
-  // account-update carries only balance, so account.equity freezes at connect time (§MT5).
-  const floating = positions.reduce((s, p) => s + p.profit, 0);
-  const live = liveFinancials(account?.balance, account?.margin ?? 0, floating);
   const summary: [string, string][] = [
     ['Balance', account ? money(account.balance) : '—'],
-    ['Equity', live.equity != null ? money(live.equity) : '—'],
+    ['Equity', money(live.equity)],
     ['Margin', account ? money(account.margin) : '—'],
-    ['Free margin', live.freeMargin != null ? money(live.freeMargin) : '—'],
-    ['Margin Level (%)', live.marginLevel != null ? money(live.marginLevel) : '—'],
+    ['Free margin', money(live.freeMargin)],
+    ['Margin Level (%)', money(live.marginLevel)],
   ];
   return (
     <div className="m-trade">
@@ -65,7 +65,7 @@ export function MobileTrade({
             </div>
             <div className="m-row-sub">{px(p.entryPrice)} → {px(p.currentPrice)}</div>
           </div>
-          <div className={`m-row-pnl ${p.profit >= 0 ? 'm-up' : 'm-down'}`}>{pnl(p.profit)}</div>
+          <div className={`m-row-pnl ${pnlTone(p.profit, 'm-up', 'm-down')}`}>{pnl(p.profit)}</div>
         </MobilePositionRow>
       ))}
 

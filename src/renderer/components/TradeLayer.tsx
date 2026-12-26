@@ -50,8 +50,8 @@ export interface ChartTrade {
   openPrice: number;
   closeTime?: number;       // epoch s — closed trades only (always present when open=false)
   closePrice?: number;      // closed trades only
-  currentPrice?: number;    // open trades only: the live price (P&L is fed live via `profit`)
-  profit: number;           // signed money — realized (closed) or floating (open)
+  currentPrice?: number | null; // open trades only: the live price (P&L is fed live via `profit`)
+  profit: number | null;    // signed money — realized (closed) or floating (open); null = not known
   volume?: number;          // lots (for the on-chart label, e.g. "BUY 0.10")
   stopLoss?: number;        // open trades only: protective stop-loss price (0/undefined = none) (R1K-690)
   takeProfit?: number;      // open trades only: take-profit price (0/undefined = none) (R1K-690)
@@ -96,7 +96,8 @@ const TAG_PAD = 6;          // price-tag horizontal padding
 const LABEL_H = 20;         // label/tag row height — also the MIN vertical gap when dodging stacked labels
 
 /** Format a signed money value for the floating P&L label (always shows the sign). */
-function fmtPnl(v: number): string {
+function fmtPnl(v: number | null): string {
+  if (v === null) return '—';
   const s = v >= 0 ? '+' : '-';
   return s + Math.abs(v).toFixed(2);
 }
@@ -372,7 +373,7 @@ export function TradeLayer({ paneRef, chart, trades, symbol, positionSymbols }: 
       const onAccent = tokens.onAccent; // price-tag text (on the coloured fill)
       const halo = tokens.chartBg;   // arrow halo — the chart canvas colour, so arrows cut out from candles
       const sideColor = (side: 'BUY' | 'SELL') => (side === 'BUY' ? accent : down);
-      const pnlColor = (p: number) => (p >= 0 ? up : down);
+      const pnlColor = (p: number | null) => (p === null ? fg : p >= 0 ? up : down);
       const bars = c.getBarsSnapshot(); // oldest→newest; used to snap each trade to its candle
 
       // Draw a trade's markers from tradeMarkerOps — the SINGLE source the open + closed branches
