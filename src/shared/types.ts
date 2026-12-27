@@ -153,17 +153,14 @@ export interface HistoryRow {
   openTime: string;
   closeTime: string;
   profit: number | null;
-  // the TickerAll API marks a realised-PARTIAL row (0 < closed < opened) partial:true — the
+  // The TickerAll API marks a realised-PARTIAL row (0 < closed < opened) partial:true — the
   // position is STILL OPEN with a remainder, so it must not be treated as closed.
   partial?: boolean;
 }
 
-/** A historical ORDER (the History view's Orders tab). SDK >= 0.28.0 includes non-filled
- *  orders — a cancelled/expired/rejected order arrives on the op=0x65 sub=0x20 ORDER stream
- *  (it never produced a deal, so it's absent from the deal-log but present on the wire) — so
- *  `state` is 'filled' | 'canceled' | 'expired' | 'rejected' | 'partial' | 'placed' |
- *  'unknown'. `type` is the side label ('buy'/'sell'); the granular limit/stop order type
- *  isn't on the mobile wire. */
+/** A historical ORDER (the History view's Orders tab), filled or not: `state` is
+ *  'filled' | 'canceled' | 'expired' | 'rejected' | 'partial' | 'placed' | 'unknown'.
+ *  `type` is the side label ('buy'/'sell'), not the limit/stop kind. */
 export interface OrderRow {
   ticket: string;
   symbol: string;
@@ -265,18 +262,18 @@ export interface PlatformInfo {
   kind: PlatformKind;
   capabilities: Capabilities;
   /** Optional seed for the INITIAL active account (web only). A partner host that already
-   *  warmed a broker account (e.g. an a partner host deployment attaching via the a partner host)
+   *  connected a broker account
    *  injects its accountId here so the renderer auto-selects + connects it on first load —
    *  no manual pick+connect step. Only used when there's no persisted active
    *  account; the renderer just attempts connectAccount(it) (a HOT account connects with no
-   *  password, a cooled one surfaces the reconnect prompt). §29 presence — a blank value is
+   *  password, a cooled one surfaces the reconnect prompt). A blank value is
    *  ignored, never "connect account ''". Absent on desktop and on the unconfigured web host. */
   activeAccountId?: string;
   /** Optional "open this chart on boot" symbol (web only) — a host deep-linking
    *  to a specific chart (e.g. a host 'open chart' row → ?acct=&symbol=&tf=)
    *  injects the broker instrument token here. Applied ONCE the deep-linked account's roster
    *  resolves (same window activeAccountId is honored), and only when the symbol is actually on
-   *  that roster. §29 presence — blank ignored. Absent on a normal web boot. */
+   *  that roster. A blank value is ignored. Absent on a normal web boot. */
   activeSymbol?: string;
   /** Optional boot timeframe paired with activeSymbol (web only) — a canonical TF TOKEN
    *  ('M1'|'M5'|'M15'|'M30'|'H1'|'H4'|'D1'|'W1'|'MN1'); the renderer maps token→numeric MT5 enum.
@@ -284,8 +281,8 @@ export interface PlatformInfo {
    *  tf; an unknown/absent token leaves the tf unchanged. Ignored without a valid activeSymbol. */
   activeTimeframe?: string;
   /** Optional host-injected entries for the MOBILE bottom bar (web only) — see `HostNavItem`.
-   *  A partner host that embeds the terminal inside its own mobile app shell (e.g. a partner host's
-   *  Studio) injects its own nav entry (a "back to the app" exit action) so the user sees ONE
+   *  A partner host that embeds the terminal inside its own mobile app shell
+   *  injects its own nav entry (a "back to the app" exit action) so the user sees ONE
    *  unified bottom bar instead of the terminal's bar plus a second host bar. Rides
    *  `window.__TICKERALL_WEB__` (the items carry `onSelect` CLOSURES, which cannot travel on a
    *  `data-*` attribute — same reason `getToken` rides the global). Absent → the bar renders
@@ -297,13 +294,13 @@ export interface PlatformInfo {
  * One host-injected entry in the mobile bottom bar, rendered alongside the built-in
  * Quotes / Charts / Trade / History tabs.
  *
- * FROZEN HOST CONTRACT (agreed with the web-host + partner owners) — injected entries are
+ * Host contract: injected entries are
  * ACTIONS, not terminal views: they never take the tab bar's active (`.on`) state, because the
- * thing they select lives OUTSIDE the terminal (a partner host's entry exits the Studio). They tint
+ * thing they select lives OUTSIDE the terminal (e.g. back to the host's app). They tint
  * with `--accent` on the same `currentColor` icon rule as the built-in tabs, so a host that
  * also stamps `data-brand-accent` gets ONE bar in ONE colour.
  *
- * §29 presence: an item missing `id`/`label`/`icon` (or carrying a blank one) is DROPPED rather
+ * An item missing `id`/`label`/`icon` (or carrying a blank one) is DROPPED rather
  * than rendered as an empty button — see `resolveMobileNavItems`.
  */
 export interface HostNavItem {
@@ -315,7 +312,7 @@ export interface HostNavItem {
    *  inherits the bar's colour exactly like the built-in icons) or a `data:` image URI. Any
    *  other shape is dropped (the renderer never injects arbitrary host markup). */
   icon: string;
-  /** Tapped → the host runs this closure (e.g. exit the embedded Studio). Takes precedence
+  /** Tapped → the host runs this closure (e.g. leave the embedded terminal). Takes precedence
    *  over `href`. */
   onSelect?: () => void;
   /** Plain-navigation alternative for a host with no closure. IGNORED when `onSelect` is set. */
@@ -388,14 +385,14 @@ export interface TerminalApi {
    *  rapid navigation doesn't storm the broker with stale deep-history requests. */
   cancelHistory(): Promise<void>;
 
-  // ── Settings (Foundation 1) ──
+  // ── Settings ──
   settingsGet(): Promise<AppSettings>;
   settingsSet(path: string, value: unknown): Promise<AppSettings>;
   settingsReset(section?: string): Promise<AppSettings>;
   settingsExport(): Promise<string>;
   settingsImport(json: string): Promise<AppSettings>;
   onSettingsChanged(cb: (s: AppSettings) => void): void;
-  /** Named full-settings profiles (Item 14). `load` replaces the live settings and
+  /** Named full-settings profiles. `load` replaces the live settings and
    *  fires `onSettingsChanged`; the rest return the updated profile list. */
   profilesList(): Promise<ProfileSummary[]>;
   profilesSave(name: string): Promise<ProfileSummary[]>;

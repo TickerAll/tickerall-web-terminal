@@ -33,7 +33,7 @@ export interface ChartThemeOptions {
 
 /**
  * Build the main-chart theme option triple from tokens, then layer the user's
- * `chart.colors` overrides (Item 6) on top. An override field left UNSET (absent /
+ * `chart.colors` overrides on top. An override field left UNSET (absent /
  * null / empty string) is skipped, so when the user has set NO overrides the result is
  * EXACTLY the token-derived options — dark stays byte-identical.
  *

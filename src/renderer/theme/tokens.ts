@@ -1,11 +1,10 @@
 /**
- * Theme tokens — Foundation 2 of the terminal build roadmap (area B).
+ * Theme tokens.
  *
  * `ThemeTokens` is the complete set of themable colours: every one maps to a CSS
  * custom property on `:root` (consumed by `index.html`'s `<style>` block) AND to a
- * lightweight-charts option (via `chartTheme.ts`). `BUILTIN_THEMES` ships five
- * palettes; the **dark** theme's values are BYTE-IDENTICAL to the colours that were
- * hardcoded before the variable-ize pass, so the default UI renders pixel-identical.
+ * lightweight-charts option (via `chartTheme.ts`). `BUILTIN_THEMES` ships the
+ * palettes; the **dark** theme is the default.
  *
  * CSS-variable naming: a token `fooBar` becomes `--foo-bar`. The mapping is
  * mechanical (`tokenToCssVar`) so the ThemeProvider can apply the whole palette in a
@@ -600,7 +599,7 @@ const BORDEAUX: ThemeTokens = {
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
-// KALI — the HACKER persona (#14). A red-accented "intrusion" terminal — NOT the
+// KALI — the HACKER persona. A red-accented "intrusion" terminal — NOT the
 // Matrix green-rain and NOT Bloomberg's amber: a green-tinted near-black with a
 // phosphor-green "up", a blood-red accent + "down", and CRT scanlines (crt flag).
 // Mr-Robot / breach-console energy.
@@ -620,7 +619,7 @@ const KALI: ThemeTokens = {
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CODE — the DEVELOPER persona (#14): VS Code's iconic "Dark+" look — a NEUTRAL
+// CODE — the DEVELOPER persona: VS Code's iconic "Dark+" look — a NEUTRAL
 // #1e1e1e editor grey (not the cool blue-slate of the default Dark, nor Dracula's
 // purple / Nord's muted / Monokai's olive / Gruvbox's brown), the signature azure
 // accent (#0098ff) + the deep selection-blue (#094771), and editor-grey panels.
@@ -640,7 +639,7 @@ const CODE: ThemeTokens = {
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
-// TICKER — the TRADER persona (#14): a crypto-exchange / trading-floor look, NOT
+// TICKER — the TRADER persona: a crypto-exchange / trading-floor look, NOT
 // Bloomberg's amber. A deep cool charcoal with a VIVID bull-green accent (#16c784)
 // + bear-red (#ea3943) so the candles and P&L dominate, plus an exchange gold.
 // Green-positive, ticker-tape energy.

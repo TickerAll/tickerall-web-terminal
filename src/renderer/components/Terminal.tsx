@@ -106,7 +106,7 @@ function writeWorkspace(w: SavedWorkspace): void {
   try { localStorage.setItem(WORKSPACE_KEY, JSON.stringify(w)); } catch { /* quota / unavailable — non-fatal */ }
 }
 
-/** Per-account UI workspace (#19 part B): the per-account chart state that ta.workspace's
+/** Per-account UI workspace: the per-account chart state that ta.workspace's
  *  single active context can't hold — the mosaic LAYOUT, the left-sidebar collapse, and the
  *  account's last-active SYMBOL/TF (`sym`/`tf`, so switching back restores the chart you left
  *  on THAT account, not the first tab). acc.watch carries the watchlist; the chart-tab LIST is
@@ -121,7 +121,7 @@ function readAcctWs(): Record<string, AcctUi> {
 
 // TF token ('M5') → numeric MT5 enum (5), for the boot-chart deep-link. Built from
 // the shared TIMEFRAMES table (label↔id); an unknown/absent token → null (caller keeps the
-// current timeframe). The host passes a partner host's TF token verbatim; the mapping lives here.
+// current timeframe). The host passes the token as it is; the mapping lives here.
 const TF_ID: Record<string, number> = Object.fromEntries(TIMEFRAMES.map((t) => [t.label, t.id]));
 function tokenToTimeframe(token: string | undefined): number | null {
   return token != null && TF_ID[token] != null ? TF_ID[token] : null;
@@ -157,7 +157,7 @@ export function Terminal({ user, onLogout }: { user?: AuthUser; onLogout: () => 
   // to the original desktop render). See useViewport / index.html responsive @media.
   const vp = useViewport();
   const brand = getBranding(); // host-injected product name / logo / home (or TickerAll defaults)
-  const tradingEnabled = getCapabilities().canTrade; // false on a trade-disabled deployment (a partner host) → read-only Trade tab, no order/modify/close/band
+  const tradingEnabled = getCapabilities().canTrade; // false on a trade-disabled deployment → read-only Trade tab, no order/modify/close/band
   // Auto-snap to the mobile layout when the desktop/tablet toolbar runs out of room and its
   // right-hand controls (profile/settings/…) would clip — the bar is overloaded, so beyond a
   // point there's simply no space. Driven by a ResizeObserver on the toolbar (see effect
@@ -208,7 +208,7 @@ export function Terminal({ user, onLogout }: { user?: AuthUser; onLogout: () => 
   // itself the home, so it no-ops.
   const goHome = () => { if (vp.isWeb) window.location.href = brand.homeUrl; };
 
-  // Workspace persist/restore state (Items 5 + 2) — read once at mount; `wsRestored` gates
+  // Workspace persist/restore state — read once at mount; `wsRestored` gates
   // persistence (so the empty boot state never clobbers the save), `restoredWatch` tracks
   // which accounts have had their saved watchlist re-applied, `bootDone` lets the restore
   // give up if the saved active account never reconnects. Declared here (before
@@ -216,7 +216,7 @@ export function Terminal({ user, onLogout }: { user?: AuthUser; onLogout: () => 
   const savedWs = useRef<SavedWorkspace | null>(readWorkspace());
   const wsRestored = useRef(false);
   const restoredWatch = useRef<Set<string>>(new Set());
-  // Per-account layout/sidebar (#19 part B): the saved map + a ref mirroring the CURRENT live
+  // Per-account layout/sidebar: the saved map + a ref mirroring the CURRENT live
   // values so an account switch can save the OUTGOING account's state before loading the incoming.
   const acctWs = useRef<Record<string, AcctUi>>(readAcctWs());
   const liveUi = useRef<{ id: string | null; layout: ChartLayout; leftCollapsed: boolean; sym: string | null; tf: number }>({ id: null, layout: 'single', leftCollapsed: false, sym: null, tf: 16385 });
@@ -230,7 +230,7 @@ export function Terminal({ user, onLogout }: { user?: AuthUser; onLogout: () => 
   // Mobile: the drawing tools are hidden by default (they'd overlap the chart); a
   // press-and-hold on the chart reveals them. The hold timer cancels on move/drag so it
   // never fights the chart's pan/zoom; a "Done" button dismisses + un-arms the tool.
-  // A SINGLE TAP on the chart toggles the timeframe strip (MT5-style — Item 2); a
+  // A SINGLE TAP on the chart toggles the timeframe strip (MT5-style); a
   // PRESS-AND-HOLD (500ms) reveals the drawing tools. Both are armed only when the touch
   // lands on the chart canvas (.chart-main) — not the SELL/BUY band, the chart tabs, or
   // an overlay — and both cancel the moment the finger drags >10px (that's a pan/zoom).
@@ -246,7 +246,7 @@ export function Terminal({ user, onLogout }: { user?: AuthUser; onLogout: () => 
     const t = e.touches[0];
     // A tap on the price-axis (Y) gutter must NOT engage the tap→TF gesture — let it reach
     // lightweight-charts so its native double-tap-to-refit (auto-fit the price scale) works.
-    // The Y-axis is just another region to exclude in the #8/#21/#24/#26 tap→TF family: mark the
+    // The Y-axis is just another region to exclude: mark the
     // tap consumed (belt) and don't arm our long-press / tap-candidate so we never intercept it.
     if (chartPaneRef.current?.isOverPriceAxis(t.clientX)) { markDrawTapConsumed(); return; }
     lpStart.current = { x: t.clientX, y: t.clientY };
@@ -272,7 +272,7 @@ export function Terminal({ user, onLogout }: { user?: AuthUser; onLogout: () => 
     lpStart.current = null;
     // A quick in-place tap (not a long-press, not a drag, not while drawing) toggles the TF strip —
     // UNLESS the drawing layer already consumed this tap (selecting/deselecting an object or
-    // dismissing its menu). Without this, a dismiss/select tap ALSO opened the TF strip (#8).
+    // dismissing its menu). Without this, a dismiss/select tap ALSO opened the TF strip.
     const drawConsumed = consumeDrawTap();
     if (tapCandidate.current && !lpFired.current && !mobileDrawOpen && !drawConsumed) setMobileTfOpen((v) => !v);
     tapCandidate.current = false;
@@ -294,7 +294,7 @@ export function Terminal({ user, onLogout }: { user?: AuthUser; onLogout: () => 
   });
   const [toolboxHidden, setToolboxHidden] = useState<boolean>(() => localStorage.getItem('ta.toolboxHidden') === '1');
   const [bigPrice, setBigPrice] = useState<boolean>(() => localStorage.getItem('ta.bigPrice') === '1');
-  // Desktop: fully collapse the left sidebar (Navigator/watchlist) to maximise chart space (#10).
+  // Desktop: fully collapse the left sidebar (Navigator/watchlist) to maximise chart space.
   // Persisted like its sibling toggles; desktop-only (tablet/mobile use the off-canvas drawer).
   const [leftCollapsed, setLeftCollapsed] = useState<boolean>(() => localStorage.getItem('ta.leftCollapsed') === '1');
   const toggleToolbox = () => setToolboxHidden((v) => { localStorage.setItem('ta.toolboxHidden', v ? '0' : '1'); return !v; });
@@ -327,8 +327,7 @@ export function Terminal({ user, onLogout }: { user?: AuthUser; onLogout: () => 
   // For live P&L: make sure the symbol's spec is cached + its ticks subscribed. The spec is cached
   // ONLY on a SUCCESSFUL fetch (a spec, or null when the broker genuinely has none) — a transient
   // failure (a 401 before the account warms, a connect race) is left UNCACHED so a later call
-  // retries. Caching the failure was the bug: the old null-sentinel + `key in` guard froze live P&L
-  // on that symbol forever. In-flight is tracked separately so we never double-fetch.
+  // retries: a cached failure would freeze live P&L on that symbol. In-flight is tracked separately so we never double-fetch.
   const ensurePositionSymbol = useCallback((accountId: string, symbol: string) => {
     const key = `${accountId}:${symbol}`;
     if (!(key in specs.current) && !specsFetching.current.has(key)) {
@@ -337,8 +336,8 @@ export function Terminal({ user, onLogout }: { user?: AuthUser; onLogout: () => 
         .then((s) => {
           specs.current[key] = s ?? null;   // resolved → cache (a spec, or null = genuinely none)
           // A successful-but-null fetch also happens when the HOST doesn't expose /symbol-specs (a
-          // 404 the adapter maps to null) — that silently froze profit at the broker's last value
-          // twice (the backend missing the route). Warn once so a missing route surfaces instead of hiding.
+          // 404 the adapter maps to null), and profit then stays at the broker's last value.
+          // Warn once so a missing route surfaces instead of hiding.
           if (s == null) console.warn(`[live P&L] no symbol spec for ${key} — profit falls back to the broker's last value (if unexpected, verify the host exposes /symbol-specs)`);
         })
         .catch(() => { /* transient → leave uncached so a later ensure retries */ })
@@ -405,12 +404,10 @@ export function Terminal({ user, onLogout }: { user?: AuthUser; onLogout: () => 
         let changed = false;
         const positions = acc.positions.map((p) => {
           if (p.symbol !== q.symbol) return p;
-          // Bootstrap the account-currency factor from the TickerAll API's OWN profit anchor. the TickerAll API serves the
-          // deposit-currency profit on every positions() fetch; onPosition pushes only fire on trade
-          // EVENTS, so a quietly-held position never gets a push — deriving only on push left the
-          // factor null and the row recomputed in the wrong (profit) currency. Derive it here from the
-          // position's the TickerAll API-provided (profit, prices) the first tick after any the TickerAll API update; stable
-          // thereafter (FX × contractSize). currentPrice tracks every tick regardless.
+          // Bootstrap the account-currency factor from the profit the API gave for this position:
+          // it is in the deposit currency on every positions() fetch, while onPosition only fires on
+          // trade EVENTS, which a quietly-held position never gets. Derived on the first tick after
+          // an update; stable thereafter (FX × contractSize). currentPrice tracks every tick regardless.
           if (pnlFactors.current[facKey] == null) {
             const k = deriveAccountPnlFactor(p);
             if (k != null) pnlFactors.current[facKey] = k;
@@ -518,7 +515,7 @@ export function Terminal({ user, onLogout }: { user?: AuthUser; onLogout: () => 
       id: res.accountId, label: res.label, broker: res.broker, isDemo: res.isDemo,
       info: res.info, symbols: res.symbols, watch: res.watch, positions: res.positions,
     };
-    // Restore this account's saved Market Watch once per session (Item 2): on reconnect the
+    // Restore this account's saved Market Watch once per session: on reconnect the
     // broker re-sends only the DEFAULT watch, so user-added symbols would vanish on reload.
     // Re-apply the saved set (valid symbols only) + re-subscribe its ticks.
     const savedWatch = savedWs.current?.watchlists?.[res.accountId];
@@ -580,12 +577,9 @@ export function Terminal({ user, onLogout }: { user?: AuthUser; onLogout: () => 
     setActiveId(id);
     const acc = connected[id];
     if (!acc) return;
-    // Per-account workspace (#19): restore THIS account's OWN last-active chart — the
+    // Per-account workspace: restore THIS account's OWN last-active chart — the
     // symbol/TF it was on when you last left it (persisted per account in ta.acctWs), NOT
-    // account A's symbol carried into B, nor a reset to B's first tab. The old heuristic
-    // matched the OUTGOING symbol against B's tabs, so on desktop (many tabs/account) it
-    // always landed on B's first tab — this is the bug that made it feel like desktop never
-    // remembered per account (invisible on mobile, where each account has one tab).
+    // account A's symbol carried into B, nor a reset to B's first tab.
     const accTabs = tabs.filter((t) => t.accountId === id);
     const slot = acctWs.current[id];
     const adopt = pickAccountTab(accTabs, slot?.sym, activeSymbol);
@@ -676,17 +670,14 @@ export function Terminal({ user, onLogout }: { user?: AuthUser; onLogout: () => 
   const placeOrder = async (req: { symbol: string; side: 'BUY' | 'SELL'; volume: number; type?: 'market' | 'limit' | 'stop'; price?: number; stopLoss?: number; takeProfit?: number; comment?: string }) => {
     if (!tradingEnabled || !activeId) return;
     const type = req.type ?? 'market';
-    // Audit what we SEND (side + type), so a "Sell opened a Buy" report is decisive: the
-    // journal shows the exact side/type sent vs. the side the broker reports back below. If
-    // they differ, the swap is server-side (the request leaves here correct), not the UI.
+    // The journal shows what we SEND (side + type) next to the side the broker reports back below.
     log(`order → ${type} ${req.side} ${req.volume} ${req.symbol}${req.price != null ? ` @ ${req.price}` : ''}`);
     setOrderBusy(true);
     const r = await api.placeOrder({
       accountId: activeId, type, symbol: req.symbol, side: req.side, volume: req.volume,
       price: req.price, stopLoss: req.stopLoss, takeProfit: req.takeProfit, comment: req.comment,
     });
-    // r.message echoes the side we SENT (the TickerAll API's order ack echoes the request side), so it
-    // is NOT broker ground truth — see the readback line below for the side actually held.
+    // r.message echoes the side we SENT; the readback line below shows the side actually held.
     log(r.ok ? `order ack — ${r.message}` : `order rejected — ${r.message}`);
     setOrderBusy(false);
     if (r.ok) {
@@ -696,13 +687,11 @@ export function Terminal({ user, onLogout }: { user?: AuthUser; onLogout: () => 
       // The live orders channel also updates it, but this is instant + covers the
       // (rare) case where the account isn't streaming yet.
       refreshPending(activeId);
-      // Read the broker's view of the just-placed position so the journal shows, adjacently:
-      //   order → market SELL …        (what we send — verbatim to the broker)
+      // Read the just-placed position back so the journal shows, adjacently:
+      //   order → market SELL …        (what we send)
       //   position readback … : SELL   (the side actually held)
-      // Same side = correct. Different = the SDK's side decode/execution (NOT the terminal —
-      // its display is verbatim everywhere). Broker ground truth (MT5 app) then tells a real
-      // execution flip from a readback-decode bug. Symbol-matched (netting = one per symbol),
-      // since a market order's result ticket can differ from the position ticket.
+      // Symbol-matched (netting = one per symbol), since a market order's result ticket can
+      // differ from the position ticket.
       void api.positions(activeId).then((positions) => {
         setConnected((prev) => (prev[activeId] ? { ...prev, [activeId]: { ...prev[activeId]!, positions } } : prev));
         const pos = positions.find((p) => p.symbol === req.symbol);
@@ -719,7 +708,7 @@ export function Terminal({ user, onLogout }: { user?: AuthUser; onLogout: () => 
   };
 
   // Modify a position's S/L · T/P, or a pending order's trigger price · S/L · T/P. The
-  // ModifyDialog is the confirm step (no silent one-tap modify — real-money rule).
+  // ModifyDialog is the confirm step (no silent one-tap modify).
   const submitModify = async (vals: { price?: number; stopLoss: number; takeProfit: number }) => {
     if (!tradingEnabled || !activeId || !modifyTarget) return;
     setModifyBusy(true);
@@ -751,8 +740,8 @@ export function Terminal({ user, onLogout }: { user?: AuthUser; onLogout: () => 
     autoDone.current = true;
     void (async () => {
       try {
-        // #1c: a WEB host can inject `platform.activeAccountId` — the account it wants active on
-        // load (e.g. /studio opened for one account). It LEADS the boot connect and is made the
+        // A WEB host can inject `platform.activeAccountId` — the account it wants active on
+        // load (e.g. a page opened for one account). It LEADS the boot connect and is made the
         // active account; HOT → connects with no password, cooled → the reconnect prompt. Only
         // honoured when it's actually on the roster. Desktop / no-injection → undefined.
         const hostActive =
@@ -843,20 +832,19 @@ export function Terminal({ user, onLogout }: { user?: AuthUser; onLogout: () => 
   const newTabId = () => `tab${tabSeq.current++}`;
 
   // The chart tabs belonging to the ACTIVE account — the strip / mosaic show only these, so
-  // account A and account B have independent chart tabs/symbols/pins (#19). `tabs` itself stays
+  // account A and account B have independent chart tabs/symbols/pins. `tabs` itself stays
   // the full multi-account list (persisted, each carrying accountId); this just display-filters.
   const accountTabs = tabs.filter((t) => t.accountId === activeId);
 
   // Mirror a symbol/TF change on the active chart into its own tab — never reassigning a tab
-  // across accounts (mirrorActiveTab guards on accountId; see its doc for the per-account
-  // chart-loss bug this prevents). Returns the same array when unchanged → setTabs bails out.
+  // across accounts (mirrorActiveTab guards on accountId; see its doc). Returns the same array when unchanged → setTabs bails out.
   useEffect(() => {
     setTabs((prev) => mirrorActiveTab(prev, activeTabId, activeId, activeSymbol, timeframe));
   }, [activeId, activeSymbol, timeframe, activeTabId]);
 
   // Bootstrap the first slot for the ACTIVE ACCOUNT on connect; re-adopt one if the active
   // slot vanished or belongs to another account (after an account switch). Scoped to
-  // accountTabs so each account keeps its own tabs (#19).
+  // accountTabs so each account keeps its own tabs.
   useEffect(() => {
     if (!activeId || !activeSymbol) return;
     if (accountTabs.length === 0) {
@@ -870,7 +858,7 @@ export function Terminal({ user, onLogout }: { user?: AuthUser; onLogout: () => 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeId, activeSymbol, accountTabs.length, activeTabId]);
 
-  // Restore the saved workspace (Item 5) ONCE: as soon as the saved active account re-warms
+  // Restore the saved workspace ONCE: as soon as the saved active account re-warms
   // (so the chart returns to exactly where you left it), or — if it never reconnects — give
   // up once the boot reconnect is done. Tabs are rebuilt with fresh ids for whatever
   // accounts came back. Runs after addConnected may have activated the first-resolved
@@ -997,7 +985,7 @@ export function Terminal({ user, onLogout }: { user?: AuthUser; onLogout: () => 
   const routeRef = useRef(route); routeRef.current = route;
 
   // Persist the workspace on any change — but only AFTER restore, so the transient empty
-  // boot state never overwrites what we're about to restore. (Items 5 + 2 + routing.)
+  // boot state never overwrites what we're about to restore.
   useEffect(() => {
     if (!wsRestored.current) return;
     writeWorkspace({
@@ -1013,7 +1001,7 @@ export function Terminal({ user, onLogout }: { user?: AuthUser; onLogout: () => 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeId, activeSymbol, timeframe, tabs, watchSig, route]);
 
-  // Per-account layout + sidebar + symbol/TF focus (#19 part B). On an account CHANGE: save the
+  // Per-account layout + sidebar + symbol/TF focus. On an account CHANGE: save the
   // OUTGOING account's layout/sidebar/sym/tf (from the ref, which still holds the previous account's
   // live values), then LOAD the incoming account's layout/sidebar (or sane defaults for a brand-new
   // one); its symbol/TF are restored synchronously in setActive from this same slot. While on the
@@ -1080,7 +1068,7 @@ export function Terminal({ user, onLogout }: { user?: AuthUser; onLogout: () => 
     setTabs(rest);
     if (t.id === activeTabId) {
       // Adopt the next tab OF THE SAME ACCOUNT (don't jump to another account's chart). If none
-      // remain for this account, clear — the bootstrap effect reopens a slot (#19).
+      // remain for this account, clear — the bootstrap effect reopens a slot.
       const next = rest.find((x) => x.accountId === t.accountId) ?? null;
       if (next) activateTab(next);
       else { setActiveTabId(null); setActiveSymbol(null); }
@@ -1171,7 +1159,7 @@ export function Terminal({ user, onLogout }: { user?: AuthUser; onLogout: () => 
     },
   );
 
-  // Live trade context for the on-chart position/measure tools (Items 6/7): the active
+  // Live trade context for the on-chart position/measure tools: the active
   // charted symbol's spec (fetched + cached) + balance, exposed reactively. bid/ask are
   // intentionally omitted — the tools size from their own handles (no per-tick churn).
   useEffect(() => {
@@ -1193,7 +1181,7 @@ export function Terminal({ user, onLogout }: { user?: AuthUser; onLogout: () => 
     balance: activeAcct?.info?.balance,
   }), [activeSpec, activeAcct?.info?.balance]);
 
-  // Band volume helpers (Item 1: directly-editable lots) — clamp to the active symbol's
+  // Band volume helpers (directly-editable lots) — clamp to the active symbol's
   // volumeMin / volumeStep so a typed OR stepped value is always a valid lot before send.
   const bandStep = activeSpec?.volumeStep || 0.01;
   const bandMin = activeSpec?.volumeMin || 0.01;
@@ -1379,7 +1367,7 @@ export function Terminal({ user, onLogout }: { user?: AuthUser; onLogout: () => 
     : maximized
       ? { gridTemplateColumns: '1fr', gridTemplateRows: '42px 1fr 24px', gridTemplateAreas: '"toolbar" "main"' }
       : leftCollapsed
-        // Left sidebar collapsed (#10): drop the 272px column → the chart (+ toolbox) span full width.
+        // Left sidebar collapsed: drop the 272px column → the chart (+ toolbox) span full width.
         ? (toolboxHidden
             ? { gridTemplateColumns: '1fr', gridTemplateRows: '42px 1fr 24px', gridTemplateAreas: '"toolbar" "chart"' }
             : { gridTemplateColumns: '1fr', gridTemplateRows: `42px 1fr ${toolboxH}px 24px`, gridTemplateAreas: '"toolbar" "chart" "toolbox"' })
@@ -1560,7 +1548,7 @@ export function Terminal({ user, onLogout }: { user?: AuthUser; onLogout: () => 
         <div className="tb-left">
           {isTablet && <button className="iconbtn m-burger" title="Menu" onClick={() => setDrawerLeft((v) => !v)}>☰</button>}
           {/* A partner host that stamps data-brand-hide-logo="true" renders its OWN navbar logo,
-              so we suppress the bundle's mark to avoid a double logo (#3). Absent → shown. */}
+              so we suppress the bundle's mark to avoid a double logo. Absent → shown. */}
           {!brand.hideBrandMark && (
           <button
             className="logo"
@@ -1600,9 +1588,8 @@ export function Terminal({ user, onLogout }: { user?: AuthUser; onLogout: () => 
       {(isMobile || isTablet || showChart) && (
         <main className="chart-area" ref={areaRef} style={chartAreaStyle}
           onTouchStart={onChartTouchStart} onTouchMove={onChartTouchMove} onTouchEnd={onChartTouchEnd}>
-          {/* Sidebar collapse pull-tab (#13 v2): on the chart's LEFT edge (the sidebar boundary),
-              ALWAYS visible + tinted with the theme's secondary/gold highlight so it can't be missed
-              (the earlier opacity-.5 version was invisible). ‹ hides, › shows. */}
+          {/* Sidebar collapse pull-tab: on the chart's LEFT edge (the sidebar boundary),
+              ALWAYS visible + tinted with the theme's secondary/gold highlight so it can't be missed ‹ hides, › shows. */}
           {effTier === 'desktop' && (
             <button
               className="sidebar-pull"
@@ -1629,7 +1616,7 @@ export function Terminal({ user, onLogout }: { user?: AuthUser; onLogout: () => 
             />
           )}
           <div className="chart-body">
-            {/* MOBILE radial TF selector (Item 3): a tap on the chart toggles this circular
+            {/* MOBILE radial TF selector: a tap on the chart toggles this circular
                 dial; pick a TF to switch + dismiss. Replaces the old header TF dropdown. */}
             {isMobile && mobileView === 'chart' && mobileTfOpen && activeSymbol && (
               <MobileTfRadial
@@ -1639,7 +1626,7 @@ export function Terminal({ user, onLogout }: { user?: AuthUser; onLogout: () => 
               />
             )}
             {/* Draw mode (long-press) with NO tool armed → a tap OUTSIDE the toolbar dismisses
-                it (Item 4). The scrim sits above the chart but below the .dtb toolbar + ✓ Done;
+                it. The scrim sits above the chart but below the .dtb toolbar + ✓ Done;
                 it's hidden the moment a tool is armed so taps draw normally. */}
             {isMobile && mobileDrawOpen && !mobileDrawTool && (
               <div className="m-draw-scrim" onClick={closeMobileDraw} />
@@ -1752,7 +1739,7 @@ export function Terminal({ user, onLogout }: { user?: AuthUser; onLogout: () => 
         />
       )}
 
-      {/* Web mobile: the dedicated account-details view (Item 2, from the ☰ drawer). */}
+      {/* Web mobile: the dedicated account-details view (from the ☰ drawer). */}
       {isMobile && mobileAccountOpen && (
         <MobileAccountView
           info={activeAcct?.info ?? null}
@@ -1781,11 +1768,10 @@ export function Terminal({ user, onLogout }: { user?: AuthUser; onLogout: () => 
                   <button className="m-menu-item" onClick={() => { setShowSettings(true); setDrawerLeft(false); }}>⚙ Settings</button>
                   <button className="m-menu-item" onClick={() => { setToolboxTab('journal'); setMobileSheet('journal'); setDrawerLeft(false); }}>▤ Journal</button>
                   <button className="m-menu-item" onClick={() => { setToolboxTab('alerts'); setMobileSheet('alerts'); setDrawerLeft(false); }}>🔔 Alerts</button>
-                  {/* Screen-size preview (web only) — force mobile/tablet/desktop or Auto.
-                      Placed between Alerts and Chart layout (Miguel, 2026-10-17). */}
+                  {/* Screen-size preview (web only) — force mobile/tablet/desktop or Auto. */}
                   {vp.isWeb && <TierToggle variant="menu" />}
-                  {/* Chart layout (Item: relocated from the tab strip so the symbol tabs keep
-                      full width, but stays reachable on mobile). Single / side-by-side / stacked / grid. */}
+                  {/* Chart layout (here and not in the tab strip, so the symbol tabs keep
+                      full width). Single / side-by-side / stacked / grid. */}
                   <div className="m-menu-item m-menu-layout">
                     <span>Chart layout</span>
                     <div className="m-layout-pick">

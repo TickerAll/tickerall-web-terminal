@@ -20,7 +20,7 @@ function Root() {
   return <Terminal user={auth.user} onLogout={() => void api.logout()} />;
 }
 
-/** Root: applies the active theme (Foundation 2) around the login-gated terminal.
+/** Root: applies the active theme around the login-gated terminal.
  *  ThemeProvider must wrap the WHOLE tree (incl. the Login screen) so the active
  *  theme — and the byte-identical dark default — applies everywhere from first paint. */
 export function App() {

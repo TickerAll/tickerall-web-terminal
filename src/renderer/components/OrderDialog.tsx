@@ -102,7 +102,7 @@ export function OrderDialog({
           </select>
         )}
 
-        {/* Live tick mini-chart (#7/#16/#20): the recent ticks for the selected symbol with
+        {/* Live tick mini-chart: the recent ticks for the selected symbol with
             price (y) + time (x) axes, autoscaled tight. Drag the grip below it to resize —
             continuous height, no presets, persisted. */}
         <div className="micro-tick-head">

@@ -1,6 +1,6 @@
 /**
- * React hooks over the settings store (Foundation 1). The frozen contract every
- * feature cluster reads/writes settings through:
+ * React hooks over the settings store. Every feature
+ * reads/writes settings through these:
  *   const [v, setV] = useSetting('sounds.volume')
  *   const sounds    = useSettings('sounds')
  *   const [v, setV] = useScopedSetting('chart.showCountdown', chartKey)  // per-chart override

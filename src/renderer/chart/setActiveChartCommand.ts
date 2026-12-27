@@ -42,7 +42,7 @@ export interface BootChartResult {
 }
 
 /**
- * Boot-time active-chart resolution from the /studio deep-link (platform.activeSymbol +
+ * Boot-time active-chart resolution from a host deep-link (platform.activeSymbol +
  * activeTimeframe). Unlike the runtime command, the timeframe is INDEPENDENTLY optional — a
  * symbol-only boot applies the symbol and keeps the current tf. Symbol absent/blank OR not on the
  * account's roster → null (never chart a symbol the account can't stream). Applied ONCE when the

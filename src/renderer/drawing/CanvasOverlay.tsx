@@ -1,8 +1,7 @@
 /**
  * CanvasOverlay — the absolutely-positioned, HiDPI canvas the drawing engine paints
  * on, plus the pointer FSM that places / selects / multi-selects / drags drawings.
- * It is the proof-of-architecture for the whole tool family (TERMINAL-ROADMAP area
- * G); the fan-out adds tools to the registry (see ./tools), not code here.
+ * A new tool goes into the registry (see ./tools), not here.
  *
  * It NEVER touches the chart pipeline — it only consumes the additive ChartHandle
  * accessors (project/unproject, view-change subscription, bars snapshot) exposed by
@@ -19,7 +18,7 @@
  *   - pointer moves during an interaction;
  *   - a ResizeObserver on the pane (HiDPI re-fit on resize).
  *
- * ── Pointer-events discipline (risk #11) ──────────────────────────────────────
+ * ── Pointer-events discipline ─────────────────────────────────────────────────
  * The chart MUST still scroll / zoom / crosshair when we're not drawing. So the
  * canvas defaults to `pointer-events:none`. We listen for moves on the PANE (the
  * parent — it sees every move bubbling up from the chart canvas below), hit-test on
@@ -27,15 +26,14 @@
  * or the pointer is over a drawing/handle. Off any object with no tool armed, the
  * canvas is transparent to events → mousedown / drag / wheel all reach the chart.
  *
- * ── New in the fan-out (vs the slice) ─────────────────────────────────────────
+ * ── What it does ──────────────────────────────────────────────────────────────
  *   - the full tool family (lines/shapes/fib/text) via the registry barrel;
  *   - the freshly-placed drawing takes the toolbar's CURRENT style (prop);
  *   - magnet: new points + dragged handles snap to the nearest bar O/H/L/C;
  *   - multi-select: shift-click toggles; a marquee drag on empty space box-selects;
  *     a body-drag moves the whole selection together;
  *   - keyboard is scoped to the FOCUSED/HOVERED pane (not every overlay's window
- *     listener) via a tiny module-level "active overlay" token — fixes the slice's
- *     "window keydown hits every pane";
+ *     listener) via a tiny module-level "active overlay" token;
  *   - Ctrl/Cmd+Z / Shift+Ctrl/Cmd+Z drive the store's undo/redo.
  */
 
@@ -117,7 +115,7 @@ interface Props {
   /** Place the trade a position-tool drawing describes (from the menu). */
   onPlaceOrder?: (plan: PositionTradePlan) => void;
   /** Mobile tier — surfaces a touch selection toolbar (Edit / Delete) when an object is
-   *  selected, since mobile lacks right-click / Delete-key / the object manager (#9). */
+   *  selected, since mobile lacks right-click / Delete-key / the object manager. */
   isMobile?: boolean;
 }
 
@@ -130,7 +128,7 @@ const MARQUEE_MIN = 3;
 /** Minimum pointer travel (px) between sampled freehand-brush points. */
 const FREEHAND_SAMPLE_PX = 3;
 /** Extra pick radius (px) for a FINGER tap, so thin lines/handles are easy to grab on
- *  mobile (#9). The mouse uses 0 (pixel-precise hover). */
+ *  mobile. The mouse uses 0 (pixel-precise hover). */
 const TOUCH_HIT_SLOP = 11;
 
 /** Resolve a colour that may be `var(--token)` against the element's computed style. */
@@ -372,7 +370,7 @@ export function CanvasOverlay({ paneRef, chart, store, activeTool, defaultStyle,
         if (!tool) continue;
         const px = pixelsOf(d);
         if (px.length < tool.pointCount) continue;
-        // `extra` widens the pick radius — a fat-finger slop for touch (#9), 0 for the mouse.
+        // `extra` widens the pick radius — a fat-finger slop for touch, 0 for the mouse.
         const h = tool.hitTest(px, m, extra, e, resolveStyle(canvas, d.style));
         if (h) return { id: d.id, grab: h.kind === 'handle' ? h.index : 'body' };
       }
@@ -478,13 +476,13 @@ export function CanvasOverlay({ paneRef, chart, store, activeTool, defaultStyle,
     // the press is on empty space, we arm a "pending deselect" and complete it on
     // mouseup ONLY if the pointer didn't move (a click, not a chart-pan drag). We
     // never preventDefault here, so the chart still pans normally on a drag.
-    // Touch double-tap timing (#86 text-edit): two quick taps near the same spot.
+    // Touch double-tap timing (text edit): two quick taps near the same spot.
     let lastTapAt = 0, lastTapX = 0, lastTapY = 0;
     const onPaneDown = (e: MouseEvent) => {
       if (e.button !== 0) return;
       if (toolRef.current !== null) return;          // a tool is armed → placement owns it
       if (mode.current.type !== 'idle') return;       // already interacting (drag/place)
-      // ── TOUCH: select / drag / double-tap EXISTING objects (#86) ────────────────────
+      // ── TOUCH: select / drag / double-tap EXISTING objects ────────────────────
       // Touch has no hover, so the canvas never captured this press (it's pointer-events:
       // none when idle). The PANE always sees the press (bubbling), so do the hit-test +
       // select/drag/double-tap HERE. The mouse path (onCanvasDown) is left untouched.
@@ -493,14 +491,14 @@ export function CanvasOverlay({ paneRef, chart, store, activeTool, defaultStyle,
         // This tap landed on drawing chrome (toolbar / object-manager / context menu /
         // selection toolbar / the lin-log toggle) — let the button's own handler fire, but
         // STAMP it consumed first so the shell's tap→TF gesture skips it too. Without the
-        // stamp, tapping a .draw-seltools option also opened the TF dial (#26; same leak as
-        // #8/#24 — the object-hit path at the next branch already stamps).
+        // stamp, tapping a .draw-seltools option also opened the TF dial (the
+        // object-hit path at the next branch stamps too).
         if (tt && tt.closest('.dtb, .omp, .dctx, .draw-seltools, .scale-toggle')) { markDrawTapConsumed(); return; }
         const mt = localPoint(e);
         const hitT = hitTest(mt, TOUCH_HIT_SLOP);
         if (hitT) {
           e.preventDefault(); e.stopPropagation();
-          markDrawTapConsumed(); // this tap is the drawing layer's — don't let the shell toggle the TF strip (#8)
+          markDrawTapConsumed(); // this tap is the drawing layer's — don't let the shell toggle the TF strip
           const now = Date.now();
           const dbl = (now - lastTapAt < 300) && Math.hypot(mt.x - lastTapX, mt.y - lastTapY) < 22;
           lastTapAt = now; lastTapX = mt.x; lastTapY = mt.y;
@@ -535,7 +533,7 @@ export function CanvasOverlay({ paneRef, chart, store, activeTool, defaultStyle,
           return;
         }
         // touch miss (empty space): if something is selected, this tap is a DISMISS/deselect —
-        // claim it so the shell doesn't ALSO open the TF strip (#8). (A miss with nothing
+        // claim it so the shell doesn't ALSO open the TF strip. (A miss with nothing
         // selected is a genuine empty-chart tap → leave it for the TF toggle.)
         if (store.selectedId() !== null) markDrawTapConsumed();
         // …else fall through: deselect on a clean tap, else the chart pans.
@@ -579,7 +577,7 @@ export function CanvasOverlay({ paneRef, chart, store, activeTool, defaultStyle,
       });
     };
     /** Releasing the mouse does NOT clear the ruler — it PERSISTS, visible, until the next
-     *  pointer-down (the user's ask). If the gesture was a DRAG (the pointer travelled),
+     *  pointer-down. If the gesture was a DRAG (the pointer travelled),
      *  freeze the ruler where it was released (stop following); a bare click keeps following
      *  so it can still be sized click-to-click. The ruler only clears in finishMeasure. */
     const onMeasureUp = (e: MouseEvent) => {
@@ -622,14 +620,14 @@ export function CanvasOverlay({ paneRef, chart, store, activeTool, defaultStyle,
       const m = localPoint(e);
       mouse.current = m;
 
-      // Two-click measure (Task 11): a measure is in progress → THIS click finishes it
+      // Two-click measure: a measure is in progress → THIS click finishes it
       // (no hold). Handled before any tool/select logic so the click does nothing else.
       if (measuring.current) { e.preventDefault(); e.stopPropagation(); finishMeasure(); return; }
 
       const armed = toolRef.current;
       if (armed) {
         // ── Measure tool: click to set the start, move, click again to finish — no
-        //    mouse-hold (Task 11). Stays armed for the next measure. ──
+        //    mouse-hold. Stays armed for the next measure. ──
         if (armed === 'measure') {
           e.preventDefault();
           e.stopPropagation();
@@ -697,7 +695,7 @@ export function CanvasOverlay({ paneRef, chart, store, activeTool, defaultStyle,
         } else if (!store.isSelected(hit.id)) {
           store.select(hit.id);
         }
-        // A LOCKED object is selectable but never dragged (Task 2): clicking it
+        // A LOCKED object is selectable but never dragged: clicking it
         // selected it above; we stop here without entering 'dragging' so its geometry
         // is frozen. (A multi-select body-drag started from an UNLOCKED object still
         // skips any locked members — see the origins filter below.)
@@ -722,7 +720,7 @@ export function CanvasOverlay({ paneRef, chart, store, activeTool, defaultStyle,
           }
         }
       } else if (e.shiftKey) {
-        // ── Shift+click on empty space → START the two-click measure ruler (Task 11):
+        // ── Shift+click on empty space → START the two-click measure ruler:
         // this click sets the anchor, the ruler then follows the pointer (button up),
         // and the next click (or Esc) finishes it — no hold. preventDefault so the chart
         // never pans. ──
@@ -869,7 +867,7 @@ export function CanvasOverlay({ paneRef, chart, store, activeTool, defaultStyle,
       updateCapture();
       onPlacedRef.current?.(id);
       // A freshly-placed text label opens its inline editor immediately so the user
-      // can type (Task 1) — the placeholder is otherwise un-editable.
+      // can type — the placeholder is otherwise un-editable.
       if (kind === 'text') openEditorRef.current?.(id, true);
     };
 
@@ -927,8 +925,8 @@ export function CanvasOverlay({ paneRef, chart, store, activeTool, defaultStyle,
       e.stopPropagation();
     };
 
-    // Double-click a drawing → text/callout opens its inline text editor (Task 1);
-    // every OTHER kind opens the full ObjectProperties panel (Task 9). The canvas only
+    // Double-click a drawing → text/callout opens its inline text editor;
+    // every OTHER kind opens the full ObjectProperties panel. The canvas only
     // sees the dblclick when it's capturing (i.e. over an object).
     const onCanvasDblClick = (e: MouseEvent) => {
       const m = localPoint(e);
@@ -1095,7 +1093,7 @@ export function CanvasOverlay({ paneRef, chart, store, activeTool, defaultStyle,
       items.push({ kind: 'item', label: 'Bring to front', icon: '⤒', onClick: () => store.bringToFront(overId) });
       items.push({ kind: 'item', label: 'Send to back', icon: '⤓', onClick: () => store.sendToBack(overId) });
       items.push({ kind: 'sep' });
-      // Full editor for EVERY kind (Task 9). For text it complements "Edit text" above.
+      // Full editor for EVERY kind. For text it complements "Edit text" above.
       items.push({ kind: 'item', label: 'Properties…', icon: '⚙', onClick: () => { store.select(overId); openPropsRef.current?.(overId, clientX, clientY); } });
       items.push({ kind: 'item', label: 'Delete', icon: '🗑', danger: true, disabled: !!d.locked, onClick: () => store.remove(overId) });
     } else {
@@ -1300,7 +1298,7 @@ export function CanvasOverlay({ paneRef, chart, store, activeTool, defaultStyle,
           onClose={() => setPropsPanel(null)}
         />
       )}
-      {/* Mobile selection toolbar (#9): mobile has no right-click / Delete key / object
+      {/* Mobile selection toolbar: mobile has no right-click / Delete key / object
           manager, so when a drawing is selected, float a compact Edit / Delete / Deselect
           bar at the top of the pane. Hidden while editing text or the props panel is open. */}
       {isMobile && selectedId && !editor && !propsPanel && (

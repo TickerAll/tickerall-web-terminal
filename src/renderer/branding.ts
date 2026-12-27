@@ -6,7 +6,7 @@
  * so it is CSP-clean (no inline script, which the renderer's `script-src 'self'` policy
  * would block) and read the same way `useViewport.isWebPlatform()` reads the platform marker.
  *
- * The frozen host contract is the attribute NAMES below (agreed with the web-host owner):
+ * The host contract is the attribute NAMES below:
  *   data-brand-name        → productName   (absent → 'TickerAll')
  *   data-brand-logo        → logoDataUri   (optional; a `data:` URI that REPLACES the text wordmark)
  *   data-brand-logo-color  → logoColor     (optional; tints the TEXT wordmark ONLY — never --accent)
@@ -21,15 +21,14 @@
  * replaces the active theme's `--accent` (and recomputes `--on-accent` for legibility) at
  * theme-apply time. It exists so a partner that embeds the terminal inside its own mobile shell
  * gets ONE bar in ONE colour — the built-in tabs, the host-injected nav entries and the rest of
- * the interactive chrome all tint together, instead of a partner-crimson host bar butting up
- * against a TickerAll-blue terminal bar. This DELIBERATELY relaxes the original "branding never
- * sets --accent" contract (authorized 2026-07-29 for the Studio mobile bar); `data-brand-logo-color`
- * is unchanged and still tints the wordmark ONLY. `data-brand-accent-dark` covers the case where
+ * the interactive chrome all tint together, instead of a host bar in one
+ * colour above a terminal bar in another. `data-brand-logo-color`
+ * tints the wordmark ONLY. `data-brand-accent-dark` covers the case where
  * one colour can't serve both a light and a dark palette; absent, the base accent serves both.
  * Chart colours are NOT touched — the theme's palette keeps owning the canvas.
  *
  * ABSENT attributes fall back to the built-in TickerAll identity, so tickerall.com — which
- * stamps nothing — is byte-unchanged (§29 presence semantics: an empty/whitespace value is
+ * stamps nothing — is byte-unchanged (presence semantics: an empty/whitespace value is
  * treated as ABSENT, never as a real "" brand). The attributes are stamped before first
  * paint and never change at runtime, so this is a plain read of `document.documentElement`.
  */
@@ -52,14 +51,14 @@ export interface Branding {
   /**
    * Suppress the renderer's own top-bar brand mark. A partner host that renders its own navbar
    * logo stamps `data-brand-hide-logo="true"` so the bundle doesn't ALSO show a mark (→ dupe).
-   * Absent → false, so tickerall.com and every current host are unchanged (§29 presence).
+   * Absent → false, so tickerall.com and every current host are unchanged.
    */
   hideBrandMark: boolean;
 }
 
 const DEFAULT_PRODUCT_NAME = 'TickerAll';
 
-/** Trim to a non-empty string, or undefined — an empty/whitespace attr counts as absent (§29). */
+/** Trim to a non-empty string, or undefined — an empty/whitespace attr counts as absent. */
 function clean(v: string | undefined): string | undefined {
   const s = v?.trim();
   return s ? s : undefined;
@@ -176,7 +175,7 @@ function hexRgb(c: string): [number, number, number] | undefined {
  * `--on-accent` token: active-tf text, primary buttons, the hovered logo pill). Black on a light
  * accent, white on a dark one, by WCAG relative luminance — so a pale partner colour can't ship
  * white-on-white. Undefined for a non-hex colour we can't measure: the theme's own `--on-accent`
- * then stands (§29 — unmeasurable is ABSENT, never a guessed value).
+ * then stands (unmeasurable is ABSENT, never a guessed value).
  */
 export function onAccentFor(accent: string): string | undefined {
   const rgb = hexRgb(accent);

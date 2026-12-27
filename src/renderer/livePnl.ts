@@ -4,8 +4,7 @@
  * point: `currentPrice` is just the side's close price (bid for a long, ask for a short) and needs
  * NO symbol spec, so it MUST update on every tick regardless; `profit` needs the spec's
  * point/tickValue (or contractSize) and only recomputes when that's available, otherwise the
- * broker's last value is kept. Coupling currentPrice to the spec froze the whole positions row
- * whenever the spec was missing/slow (the studio "positions don't update on tick" bug).
+ * broker's last value is kept.
  *
  * Returns the SAME reference when nothing changed, so a React list keyed on the position can skip
  * the row (and the caller can tell whether anything moved).
@@ -35,12 +34,11 @@ export function recomputePositionPnl<T extends LivePos>(
 ): T {
   const close = p.side === 'BUY' ? bid : ask;
   // profit is recomputed per-tick ONLY via `factor` — the account-currency value of a 1.0 price
-  // move per 1.0 lot, derived from the broker/the TickerAll API's own deposit-currency profit (see
+  // move per 1.0 lot, derived from the API's own deposit-currency profit (see
   // deriveAccountPnlFactor). Correct for ANY deposit currency, no cross-rate needed. When there
-  // is no factor yet, we KEEP the last value (the TickerAll API already serves the deposit currency) — we do
-  // NOT recompute from the symbol spec's profit-currency tickValue/contractSize, which rendered a
-  // THB account's P&L as the USD figure (~34× too small). Currency-correct-but-static beats
-  // smooth-but-wrong; the factor bootstraps from the TickerAll API's next profit and per-tick smoothness resumes.
+  // is no factor yet, we KEEP the last value (the API already serves the deposit currency) — we do
+  // NOT recompute from the symbol spec's tickValue/contractSize, which are in the profit currency.
+  // The factor bootstraps from the API's next profit and the per-tick updates resume.
   let profit = p.profit;
   if (factor != null && Number.isFinite(factor)) {
     const delta = p.side === 'BUY' ? bid - p.entryPrice : p.entryPrice - ask;

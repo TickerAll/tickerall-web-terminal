@@ -1,5 +1,5 @@
 /**
- * CommandPalette — the Cmd/Ctrl-K overlay (area J / Platform). Self-contained:
+ * CommandPalette — the Cmd/Ctrl-K overlay. Self-contained:
  *
  *   • Owns its OWN open/close: a capture-phase Cmd/Ctrl-K listener toggles it, so the
  *     only shell hook is mounting <CommandPalette/> once (no extra key wiring / no

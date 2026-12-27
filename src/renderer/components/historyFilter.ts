@@ -16,12 +16,9 @@ export const PERIODS: { id: Period; label: string }[] = [
   { id: 'all', label: 'All history' },
 ];
 
-// History times are ISO-8601 with milliseconds (the TickerAll API `d.toISOString()` →
-// "2026-06-26T03:00:00.000Z"), so parse ISO FIRST. The old code blindly did
-// `.replace(/\./g,'-')` (meant for the legacy MT5-dotted "2026.06.26 03:00:00"), which
-// mangled the millisecond dot ".000" → "-000" → NaN → 0 → EVERY bounded range filtered to
-// empty (only "All history" / from=0 survived). Fall back to the dotted form for any feed
-// that still sends it.
+// History times are ISO-8601 with milliseconds ("2026-06-26T03:00:00.000Z"), so parse ISO
+// FIRST: replacing the dots would break the milliseconds. Fall back to the MT5-dotted form
+// ("2026.06.26 03:00:00") for a feed that sends it.
 export const parseT = (s: string): number => {
   if (!s) return 0;
   const iso = Date.parse(s);

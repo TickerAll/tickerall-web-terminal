@@ -36,7 +36,7 @@ import { IndicatorHost } from '../chart/indicators';
  *  painting trade markers). The chart's own driving stays internal. */
 export interface ChartPaneHandle {
   setMarkers(markers: TradeMarker[]): void;
-  /** The pane's drawing model — additive seam (Foundation 3 / area G). The future
+  /** The pane's drawing model — additive seam. The
    *  drawing toolbar + object-manager drive the overlay through this; nothing in the
    *  chart pipeline is affected. */
   getDrawingStore(): DrawingStore;
@@ -44,7 +44,7 @@ export interface ChartPaneHandle {
   setActiveTool(kind: DrawingKind | null): void;
   /** True when `clientX` falls within the right price-axis (Y-scale) gutter. Lets a tap on the
    *  axis reach lightweight-charts' native double-tap-to-refit instead of the mobile tap→TF
-   *  gesture (the #8/#21/#24/#26 tap→TF family — the Y-axis is just another region to exclude). */
+   *  gesture. */
   isOverPriceAxis(clientX: number): boolean;
   /** The chart's currently-visible TIME window as epoch SECONDS (UTC), or null if no data is
    *  loaded. */
@@ -64,7 +64,7 @@ type Props = {
   onLog: (m: string) => void;
   /** Called at the start of every (re)load. */
   onLoad?: () => void;
-  // ── Drawing-engine trade seam (Items 2/6/7) — all optional/default-safe ──────
+  // ── Drawing-engine trade seam — all optional/default-safe ──────
   /** Live symbol trade context (point/tickValue/contractSize/balance) for the
    *  position tool + measure ruler sizing. */
   trade?: TradeContext;
@@ -87,7 +87,7 @@ type Props = {
    *  overlay so an empty overlay reveals a symbol-string mismatch on the chart instead
    *  of silently showing nothing. */
   positionSymbols?: string[];
-  /** Mobile tier — enables the drawing layer's touch selection toolbar (#9). */
+  /** Mobile tier — enables the drawing layer's touch selection toolbar. */
   isMobile?: boolean;
 };
 
@@ -105,10 +105,10 @@ export const ChartPane = forwardRef<ChartPaneHandle, Props>(function ChartPane(
   // untouched):
   //   • recentLoading — the INITIAL/recent load this pane OWNS (its loadChart broker
   //     fetch + the hole-fill loop). Set true at the start of loadChart, cleared once
-  //     setData has run (or on error). Shown as a prominent top-LEFT badge (Item 9).
+  //     setData has run (or on error). Shown as a prominent top-LEFT badge.
   //   • deepLoading — the OLDER/deep scroll-back signal reported by Chart via onLoading
   //     ({ older }) — a scroll-back fetch in flight OR the background fill. Shown as a
-  //     spinner at the left data edge (Item 8).
+  //     spinner at the left data edge.
   const [recentLoading, setRecentLoading] = useState(false);
   const [deepLoading, setDeepLoading] = useState(false);
 
@@ -119,9 +119,9 @@ export const ChartPane = forwardRef<ChartPaneHandle, Props>(function ChartPane(
   // Background symbol+timeframe watermark (configurable; large faded text behind the chart).
   const [wmEnabled] = useSetting<boolean>('chart.watermark.enabled');
   const [wmFontSize] = useSetting<number>('chart.watermark.fontSize');
-  // In-chart candle countdown (Item 13) — gated by the existing setting (default on).
+  // In-chart candle countdown — gated by the existing setting (default on).
   const [showCountdown] = useSetting<boolean>('chart.showCountdown');
-  // Chart series type (Item 5) — candles/hollow/bars/line/area/baseline/heikinashi.
+  // Chart series type — candles/hollow/bars/line/area/baseline/heikinashi.
   const [chartType] = useSetting<string>('chart.defaultType');
   // Log/linear price scale (bottom-right toggle), persisted.
   const [logScale, setLogScale] = useState<boolean>(() => localStorage.getItem('ta.logScale') === '1');
@@ -129,7 +129,7 @@ export const ChartPane = forwardRef<ChartPaneHandle, Props>(function ChartPane(
   // offset. Captured (display-only) alongside the forming-bar tick; never affects bars.
   const [quoteTime, setQuoteTime] = useState<number | null>(null);
 
-  // ── Indicators (Item 1) — overlay series attach to the main pane; oscillators
+  // ── Indicators — overlay series attach to the main pane; oscillators
   // render as a stacked, time-synced column below. The host needs the live chart
   // handle + bars, which we mirror into state (a ref alone won't re-render). This is
   // display-only OBSERVATION on a timer — the data pipeline is never touched. ──────
@@ -145,7 +145,7 @@ export const ChartPane = forwardRef<ChartPaneHandle, Props>(function ChartPane(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [accountId, symbol, timeframe, reloadKey]);
 
-  // ── Drawing engine (area G) — additive, mounts a canvas overlay + toolbar +
+  // ── Drawing engine — additive, mounts a canvas overlay + toolbar +
   // object-manager sibling of the chart. The overlay only consumes the additive
   // ChartHandle accessors; the chart pipeline above/below is untouched. ──────────
   const paneRef = useRef<HTMLDivElement>(null);
@@ -262,7 +262,7 @@ export const ChartPane = forwardRef<ChartPaneHandle, Props>(function ChartPane(
 
   const loadChart = useCallback(async (id: string, symbol: string, tf: number, reloadK: number) => {
     const gen = ++loadGen.current;
-    // Show the prominent recent/initial loading badge (Item 9) — owned here, for the
+    // Show the prominent recent/initial loading badge — owned here, for the
     // duration of THIS pane's broker fetch + hole-fill loop. Cleared once setData has
     // painted (success) or on error, below.
     setRecentLoading(true);
@@ -282,34 +282,30 @@ export const ChartPane = forwardRef<ChartPaneHandle, Props>(function ChartPane(
     chartRef.current?.setMarkers([]);
     try {
       await api.watch(id, [symbol]); // ensure ticks flow for the charted symbol
-      const coarse = tf >= 16385;    // H1+ hit the slow deep-history walk
+      const coarse = tf >= 16385;    // H1+ load by hours, then extend in the background
       // Fetch the broker's history (fresh — no caching). The most recent bars from
       // this endpoint LAG the live tick stream, so we don't trust them for the
       // visible edge…
       const tfSec = TF_SECONDS[tf] ?? 3600;
       let histBars = coarse ? await api.candlesByHours(id, symbol, tf, 168) : await api.candlesLive(id, symbol, tf, 200);
       if (gen !== loadGen.current) return;
-      // The fast/live store MISSES minutes for any window the broker connection wasn't
-      // streaming. The deep op=0x66 walk HAS those bars. Backfill the hole BEFORE the
-      // first paint (so the chart never flashes the gap), blocking on the deep walk and
-      // retrying for BTC's fresh-warm densify lag — capped on a time budget. (Coarse
-      // TFs densify via backgroundFill.)
+      // The first answer can miss minutes. Ask for a longer range and fill the hole BEFORE
+      // the first paint (so the chart never flashes the gap), asking again while more bars
+      // arrive, within a time budget. (Coarse TFs fill in via backgroundFill.)
       if (!coarse && hasHole(histBars, tfSec)) {
         chartRef.current?.setBusy(true);
-        // try/finally so the busy flag is ALWAYS cleared — a bare `return` on the
-        // supersede check used to skip setBusy(false), latching busy=true and disabling
-        // the proactive scroll-loader (no more deep history).
+        // try/finally so the busy flag is ALWAYS cleared, also on the
+        // superseded `return` below: a busy chart loads no older history.
         try {
           const deadline = Date.now() + 6000;
           let prevDeepLen = -1;
           for (let attempt = 0; hasHole(histBars, tfSec) && Date.now() < deadline; attempt++) {
-            if (attempt > 0) await new Promise((r) => setTimeout(r, 1200)); // densify lag — wait, retry
+            if (attempt > 0) await new Promise((r) => setTimeout(r, 1200)); // more bars may follow
             let deep: ChartBar[]; try { deep = await api.candlesLive(id, symbol, tf, 4000); } catch { deep = []; }
             if (gen !== loadGen.current) return;
             if (deep.length > histBars.length) histBars = deep;
-            // If the deep walk stopped GROWING, the remaining hole is one the broker can't
-            // fill (a weekend / market-closed gap), not a down-window. Stop instead of
-            // retrying it. A still-densifying walk keeps growing, so it keeps going.
+            // If the longer range stopped GROWING, the remaining hole is one the broker
+            // can't fill (a weekend / market-closed gap). Stop instead of asking again.
             if (deep.length <= prevDeepLen) break;
             prevDeepLen = deep.length;
           }
@@ -323,7 +319,7 @@ export const ChartPane = forwardRef<ChartPaneHandle, Props>(function ChartPane(
       // rebuilt after a timeframe round-trip.
       const recentBars = mergeTickWindow(histBars, tickBus.buffer(id, symbol), tfSec);
       chartRef.current?.setData(recentBars, resetView);
-      setRecentLoading(false); // recent window painted → drop the prominent badge (Item 9)
+      setRecentLoading(false); // recent window painted → drop the prominent badge
       const first = recentBars[0]?.time, last = recentBars[recentBars.length - 1]?.time;
       onLog(`${symbol} ${TF_LABEL[tf]} — ${recentBars.length} bars ${first ? new Date(first * 1000).toISOString().slice(5, 16) : '?'}…${last ? new Date(last * 1000).toISOString().slice(5, 16) : '?'}${coarse ? ' (loading history…)' : ''}`);
       // Older history loads on demand via the scroll-loader; coarse TFs also extend in
@@ -372,7 +368,7 @@ export const ChartPane = forwardRef<ChartPaneHandle, Props>(function ChartPane(
     chartRef.current?.setSeriesType(chartType ?? 'candles');
   }, [chartType]);
 
-  // Item 7 — log vs linear price scale (1 = Logarithmic, 0 = Normal). Sticky on the
+  // Log vs linear price scale (1 = Logarithmic, 0 = Normal). Sticky on the
   // chart instance, so applying on change (+ mount) is enough.
   useEffect(() => {
     chartRef.current?.setPriceScaleMode(logScale ? 1 : 0);
@@ -422,7 +418,7 @@ export const ChartPane = forwardRef<ChartPaneHandle, Props>(function ChartPane(
   }), []);
 
   // Surface armed-tool changes so the mobile shell knows whether a chart tap would DRAW
-  // (tool armed) or should dismiss the drawing toolbar (no tool armed). (Item 4.)
+  // (tool armed) or should dismiss the drawing toolbar (no tool armed).
   useEffect(() => { onActiveToolChange?.(activeTool); }, [activeTool]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
@@ -436,7 +432,7 @@ export const ChartPane = forwardRef<ChartPaneHandle, Props>(function ChartPane(
           onNeedOlder={async (oldestTime, count) => (accountId && symbol ? api.candlesBefore(accountId, symbol, timeframe, oldestTime, count) : [])}
           onLoading={(s) => setDeepLoading(s.older)}
         />
-        {/* Session breaks (Item 5): MT5 period separators. A READ-ONLY transparent canvas
+        {/* Session breaks: MT5 period separators. A READ-ONLY transparent canvas
             BEHIND the drawing overlay (zIndex 1) — pointer-events:none, no pipeline deps. */}
         {symbol && (
           <SessionBreaks paneRef={paneRef} chart={chartAccess} tfSec={TF_SECONDS[timeframe] ?? 3600} />
@@ -453,7 +449,7 @@ export const ChartPane = forwardRef<ChartPaneHandle, Props>(function ChartPane(
             set, and mounting unconditionally means an empty `tradesFor` can never silently
             hide the layer. */}
         {symbol && <TradeLayer paneRef={paneRef} chart={chartAccess} trades={trades ?? []} symbol={symbol} positionSymbols={positionSymbols} />}
-        {/* Drawing engine (area G): the canvas overlay + the left tool toolbar (with
+        {/* Drawing engine: the canvas overlay + the left tool toolbar (with
             style row) + the object-manager panel. The overlay is idle pointer-events:
             none → the chart still scrolls/zooms/crosshairs; tools/selection capture it. */}
         {symbol && (
@@ -473,28 +469,28 @@ export const ChartPane = forwardRef<ChartPaneHandle, Props>(function ChartPane(
             isMobile={isMobile}
           />
         )}
-        {/* In-chart candle countdown (Item 13): on the right price axis, just below the
+        {/* In-chart candle countdown: on the right price axis, just below the
             last-price label. pointer-events:none; gated by chart.showCountdown. */}
         {showCountdown !== false && (
           <CandleCountdown chart={chartAccess} timeframe={timeframe} quoteTime={quoteTime} visible={!!symbol} />
         )}
-        {/* Item 9 — recent/initial load: a PROMINENT badge at the TOP-LEFT of the chart. */}
+        {/* Recent/initial load: a PROMINENT badge at the TOP-LEFT of the chart. */}
         {recentLoading && symbol && (
           <div className="chart-loading-recent"><span className="tat-spinner" /> Loading…</div>
         )}
-        {/* Item 8 — deep/scroll-back history load: a spinner at the LEFT data edge,
+        {/* Deep/scroll-back history load: a spinner at the LEFT data edge,
             vertically centred (the empty area just past the oldest loaded candle). */}
         {deepLoading && symbol && (
           <div className="chart-loading-deep" style={{ top: '50%' }}><span className="tat-spinner" /> Loading history…</div>
         )}
-        {/* Item 7 — log/linear price-scale toggle, bottom-right corner of the chart. */}
+        {/* Log/linear price-scale toggle, bottom-right corner of the chart. */}
         {symbol && (
           <button
             className="scale-toggle"
             title={logScale ? 'Logarithmic scale — click for linear' : 'Linear scale — click for logarithmic'}
             // On touch, stamp this tap as consumed (at pointer-down, before the chart's
-            // touch-end fires) so the shell's tap→TF-strip gesture skips it — same #8 hand-off
-            // the drawing layer uses. Without this a lin/log tap ALSO opens the TF dial (#24).
+            // touch-end fires) so the shell's tap→TF-strip gesture skips it — the hand-off
+            // the drawing layer uses. Without this a lin/log tap ALSO opens the TF dial.
             onPointerDown={(e) => { if (e.pointerType === 'touch') markDrawTapConsumed(); }}
             onClick={() => setLogScale((v) => { localStorage.setItem('ta.logScale', v ? '0' : '1'); return !v; })}
           >{logScale ? 'log' : 'lin'}</button>
@@ -520,7 +516,7 @@ export const ChartPane = forwardRef<ChartPaneHandle, Props>(function ChartPane(
           </div>
         )}
       </div>
-      {/* Indicators (Item 1): overlay series attach to the main pane above; oscillator
+      {/* Indicators: overlay series attach to the main pane above; oscillator
           instances render as a stacked, time-synced column beneath the chart. */}
       {accountId && symbol && (
         <IndicatorHost

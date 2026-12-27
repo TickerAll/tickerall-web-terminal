@@ -1,7 +1,7 @@
 /**
  * CoordinateProjector — data-space (time, price) ↔ pixel-space (x, y) for the
  * drawing overlay. This is the single most correctness-critical piece of the
- * drawing engine (TERMINAL-ROADMAP Part 6 risk #3): a drawing's anchors live in
+ * drawing engine : a drawing's anchors live in
  * data space (a (time, price) pair per endpoint) and must re-project to the exact
  * same pixels the candle they sit on occupies, through pan / zoom / live-append.
  *

@@ -1,15 +1,14 @@
 /**
  * The single typed, versioned settings schema — the source of persisted truth for
- * EVERY configurable feature in the terminal (Foundation 1 of the build roadmap).
+ * EVERY configurable feature in the terminal.
  *
  * Persistence lives in a plain `settings.json` under userData (NOT the secrets vault).
  * The store loads it, runs ordered migrations, and deep-merges over DEFAULT_SETTINGS,
  * so adding a new field is always backward-compatible.
  *
- * EXTENDING (per the roadmap's conflict matrix): each feature cluster appends its own
- * section interface + DEFAULT_SETTINGS section + SETTINGS_DESCRIPTORS rows under its
- * own banner — additive only, never editing another cluster's banner. Clusters NEVER
- * edit the SettingsPage; the descriptor registry drives the generic form.
+ * EXTENDING: a feature adds its own section interface + DEFAULT_SETTINGS section +
+ * SETTINGS_DESCRIPTORS rows; the descriptor registry drives the generic form, so the
+ * SettingsPage stays as it is.
  */
 
 export const SETTINGS_SCHEMA_VERSION = 1;
@@ -18,7 +17,7 @@ export const SETTINGS_SCHEMA_VERSION = 1;
 export type DeepPartial<T> = { [K in keyof T]?: T[K] extends object ? DeepPartial<T[K]> : T[K] };
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Section interfaces. Clusters extend these (or add new sections) under a banner.
+// Section interfaces. Extend these, or add new sections.
 // ─────────────────────────────────────────────────────────────────────────────
 
 // ── General ──
@@ -28,17 +27,17 @@ export interface GeneralSettings {
   /** Show the broker's server time in the footer. */
   serverTimeInFooter: boolean;
   /** One-click trading: place SELL/BUY from the mobile chart band INSTANTLY (no
-   *  confirmation sheet). Off by default — opt-in, the real-money power-user mode. */
+   *  confirmation sheet). Off by default — opt-in. */
   oneClickTrading: boolean;
 }
 
-// ── Appearance / Theme ──  (Theme cluster extends)
+// ── Appearance / Theme ──
 export interface AppearanceSettings {
   /** Active theme id: 'dark' | 'light' | 'tertiary' | '8bit' | '16bit' | a custom id. */
   theme: string;
 }
 
-// ── Chart ──  (Chart-types cluster extends)
+// ── Chart ──
 export interface ChartTypeSettings {
   /** Default series type: 'candles' | 'hollow' | 'bars' | 'line' | 'area' | 'baseline' | 'heikinashi' | … */
   defaultType: string;
@@ -46,18 +45,18 @@ export interface ChartTypeSettings {
   showCountdown: boolean;
   /** Large faded symbol+timeframe watermark behind the chart. */
   watermark: { enabled: boolean; fontSize: number };
-  /** Optional chart-colour overrides on top of the active theme (Item 6). A field
+  /** Optional chart-colour overrides on top of the active theme. A field
    *  left UNSET (absent / null / empty string) keeps the theme token — only fields
    *  the user explicitly set override. Dark with NO overrides is byte-identical. */
   colors: ChartColorOverrides;
-  /** MT5 period separators + session shading (Item 13). `enabled:true` is the
+  /** MT5 period separators + session shading. `enabled:true` is the
    *  unchanged default behaviour. `color`/`style` left UNSET (absent / null / '')
    *  fall back to the active theme token + a solid hairline. `showSessions` toggles
    *  the faint alternating session-band tint independently of the separator lines. */
   sessionBreaks: SessionBreaksSettings;
 }
 
-// ── Session breaks (Item 13) ──  (Chart-types cluster owns)
+// ── Session breaks ──
 /** Style for the MT5-style period separators + session shading drawn by SessionBreaks.
  *  `enabled` gates the whole overlay (off → it draws nothing). `color` left UNSET
  *  (absent / null / '') uses the active theme's separator-line token; a non-empty CSS
@@ -73,7 +72,7 @@ export interface SessionBreaksSettings {
   showSessions?: boolean;
 }
 
-// ── Chart colours (Item 6) ──  (Chart-colours cluster owns)
+// ── Chart colours ──
 /**
  * Per-key chart colour overrides. Every key is OPTIONAL and "unset" (the key is
  * absent, `null`, or `''`) means "fall back to the active theme token". Only a key
@@ -114,13 +113,13 @@ export const CHART_COLOR_OVERRIDE_FIELDS: { key: keyof ChartColorOverrides; labe
 ];
 
 /** True when a colour-override value is actually SET (a non-empty string). Absent,
- *  `null`, and `''` all mean "use the theme token" — §29: presence, not truthiness of
+ *  `null`, and `''` all mean "use the theme token" — presence, not truthiness of
  *  the colour itself, but for an OPTIONAL override an empty value IS "no override". */
 export function isColorOverrideSet(v: unknown): v is string {
   return typeof v === 'string' && v.trim().length > 0;
 }
 
-// ── Sounds ──  (Alerts cluster extends)
+// ── Sounds ──
 export interface SoundSettings {
   enabled: boolean;
   /** Master volume, 0..1. */
@@ -132,7 +131,7 @@ export interface SoundSettings {
   alert: boolean;
 }
 
-// ── Alerts ──  (Alerts cluster owns)
+// ── Alerts ──
 /** One persisted price alert: when `symbol`'s bid crosses `price` from the correct
  *  side, fire ONCE. `op:'above'` fires when bid rises to/over `price`; `op:'below'`
  *  fires when bid falls to/under it. `triggeredAt` (epoch ms) is set on fire and
@@ -153,8 +152,8 @@ export interface AlertSettings {
   items: PriceAlert[];
 }
 
-// ── Drawing (drawing-engine area G) ──
-/** A persisted drawing: the same wire shape as the renderer's `Drawing` (kept loose
+// ── Drawing ──
+/** A persisted drawing: the same shape as the renderer's `Drawing` (kept loose
  *  here — `points`/`style` are plain JSON — so the schema doesn't import renderer
  *  types). `kind` is the tool discriminator; `points` are (time, price) anchors. */
 export interface PersistedDrawing {
@@ -179,7 +178,6 @@ export interface DrawingSettings {
 /**
  * The whole app settings object. `perChart` holds sparse overrides keyed by
  * `${accountId}:${symbol}:${tf}` — only the fields the user changed for that chart.
- * Clusters add new top-level sections under their banner below.
  */
 export interface AppSettings {
   schemaVersion: number;
@@ -191,7 +189,7 @@ export interface AppSettings {
   drawing: DrawingSettings;
   /** Per-chart sparse overrides of any of the above sections. */
   perChart: Record<string, DeepPartial<Omit<AppSettings, 'schemaVersion' | 'perChart'>>>;
-  // ── (clusters append new sections here: layout, indicators, drawing, alerts, hotkeys, …) ──
+  // ── (new sections go here) ──
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -214,8 +212,8 @@ export const MIGRATIONS: Migration[] = [
 ];
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Descriptor registry — drives the generic, searchable Settings PAGE (Wave 1).
-// Each cluster appends descriptors for its own keys; the page renders them.
+// Descriptor registry — drives the generic, searchable Settings PAGE.
+// Each feature adds descriptors for its own keys; the page renders them.
 // ─────────────────────────────────────────────────────────────────────────────
 export type SettingControl = 'toggle' | 'number' | 'select' | 'color' | 'text';
 export interface SettingDescriptor {
@@ -316,7 +314,7 @@ export function deepMerge<T>(base: T, over: unknown): T {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// "Apply to all charts" (Item 12) — promote the active chart's effective per-chart
+// "Apply to all charts" — promote the active chart's effective per-chart
 // settings to the GLOBAL base, then clear every per-chart override for those keys so
 // every chart inherits the same value.
 // ─────────────────────────────────────────────────────────────────────────────

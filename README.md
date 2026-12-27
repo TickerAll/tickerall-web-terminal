@@ -79,7 +79,7 @@ The terminal reaches all broker data, trading, and the live feed through **one
 interface** — `TerminalBackend`, defined in [`src/web/backend.ts`](src/web/backend.ts).
 Implement it and inject it, and the UI runs against your server unchanged.
 Everything the backend returns is in the terminal's own types (`PositionRow`,
-`ChartBar`, `Quote`, …), so you map your wire format once, inside the backend —
+`ChartBar`, `Quote`, …), so you map your format once, inside the backend —
 nothing TickerAll-specific leaks into the rest of the app.
 
 ### 1. Implement the backend

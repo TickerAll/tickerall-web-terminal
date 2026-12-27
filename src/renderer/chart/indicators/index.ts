@@ -2,8 +2,8 @@
  * Chart indicators — public surface for the integrator.
  *
  * A self-contained indicators feature with MT5-EXACT math: ≥12 indicators (7
- * overlays + 8 oscillators), ported VERBATIM from MetaQuotes' own reference sources
- * via the sibling transpiler's MT5-exact runtime. See `math.ts` for the per-
+ * overlays + 8 oscillators) that follow the recurrences MetaQuotes documents and the
+ * example indicators it ships with MetaTrader 5. See `math.ts` for the per-
  * indicator recurrence notes (ATR = SMA-of-TR not Wilder; RSI Wilder; EMA seeding;
  * etc.).
  *

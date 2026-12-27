@@ -874,7 +874,7 @@ export const INDICATORS: IndicatorDef[] = [
 
 /** Whether an indicator reads the feed's (tick/real) volume — so the host can show
  *  an honest "no volume data" note instead of an empty pane when the feed carries no
- *  volume (§29: these indicators return EMPTY series rather than fabricating volume).
+ *  volume (these indicators return EMPTY series rather than fabricating volume).
  *  Covers the price-volume indicators (Volumes, VWAP) and the volume oscillators
  *  (Force, MFI, OBV, A/D). */
 export function isVolumeBased(id: string): boolean {

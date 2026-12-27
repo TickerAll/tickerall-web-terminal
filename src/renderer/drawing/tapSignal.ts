@@ -5,7 +5,7 @@
  * timeframe strip". But the drawing overlay (CanvasOverlay) handles its OWN touch taps
  * (selecting / deselecting an object, dismissing its menu) on a SEPARATE event path — so
  * without coordination, a tap that selected/deselected a drawing ALSO opened the TF strip
- * (#8: "tapping away to close the menu also makes the TF slider appear").
+ * ("tapping away to close the menu also makes the TF slider appear").
  *
  * The overlay STAMPS `consumedAt` the instant it handles such a touch (at pointer-DOWN, so
  * it's set before the shell's touch-END fires for the same gesture); the shell checks it on

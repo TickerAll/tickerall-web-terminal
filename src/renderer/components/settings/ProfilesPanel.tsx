@@ -1,5 +1,5 @@
 /**
- * ProfilesPanel — the "Profiles" settings section (Item 14).
+ * ProfilesPanel — the "Profiles" settings section.
  *
  * A profile is a NAMED snapshot of the entire settings object, persisted by the main
  * process in `profiles.json`. This panel lets the user:

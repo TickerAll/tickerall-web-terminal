@@ -3,7 +3,7 @@
  * over REST (fetch) + a native WebSocket stream. This is what the terminal uses
  * when the host injects no custom `backend`, so tickerall.com needs zero hooks.
  *
- * It maps the API's wire shapes into the renderer's types here, so the rest of
+ * It maps the API's shapes into the renderer's types here, so the rest of
  * the terminal — and any alternative backend — never sees them.
  */
 import type {
@@ -16,7 +16,7 @@ import type {
   AccountConnection, BackendStream, BackendStreamHandlers, CandlesRequest, OpResult, TerminalBackend,
 } from './backend';
 
-// ── API wire shapes (the fields this backend consumes) ──
+// ── API shapes (the fields this backend consumes) ──
 interface ApiAccountListItem { id: string; broker: string; server: string; accountNumber: string; isDemo: boolean; status: string; hot: boolean }
 interface ApiSdkPosition { ticket: number; symbol: string; side: 'BUY' | 'SELL'; volume: number; entryPrice?: number; currentPrice?: number; profit?: number; stopLoss?: number; takeProfit?: number; swap?: number; comment?: string; openTime?: string }
 interface ApiSdkAccountInfo { login?: number; name?: string; currency?: string; balance: number; equity?: number; margin?: number; freeMargin?: number; marginLevel?: number | null; leverage: number }

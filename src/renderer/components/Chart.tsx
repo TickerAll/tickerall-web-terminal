@@ -36,19 +36,19 @@ export interface ChartHandle {
   setOverlay(points: OverlayPoint[]): void;
   setMarkers(markers: TradeMarker[]): void;
   /** Re-theme the chart: pass-through to `chart.applyOptions` + the candle/overlay
-   *  series `applyOptions`. Additive (Foundation 2) — never touches the data
+   *  series `applyOptions`. Additive — never touches the data
    *  pipeline. Driven by the ThemeProvider on mount + theme change. */
   applyTheme(opts: ChartThemeOptions): void;
-  /** Switch the active price-series RENDER type (Item 5). The real OHLC `bars` stay
+  /** Switch the active price-series RENDER type. The real OHLC `bars` stay
    *  the single source of truth — only the on-screen series shape changes. Supported:
    *  `candles` | `hollow` | `bars` | `heikinashi` | `line` | `area` | `baseline`
    *  (anything else falls back to `candles`). Removes the old series, creates the new
    *  one, re-feeds the current bars (HA-transformed for `heikinashi`), re-applies
-   *  theming + markers, and keeps every Foundation-3 pass-through pointed at the new
+   *  theming + markers, and keeps every pass-through below pointed at the new
    *  series. The default on mount is `candles` (byte-identical to before). */
   setSeriesType(type: string): void;
 
-  // ── Foundation 3 — the additive seam the feature clusters code against. ──────
+  // ── The additive seam the features code against. ─────────────────────────────
   // ALL pass-throughs to chart.current / candles.current; NONE touch the data
   // pipeline (setData/merge/ensureHistory/formBar). Drawing, trade-from-chart,
   // indicators, alerts and multi-chart sync build on these.
@@ -231,7 +231,7 @@ export const Chart = forwardRef<ChartHandle, ChartProps>(
       }
     };
 
-    // ── Per-family series option builders (Item 5) ──────────────────────────────
+    // ── Per-family series option builders ──────────────────────────────
     // Each maps the active token palette onto the lightweight-charts option shape for
     // one series family. The candle one IS `chartTheme().candleOptions` (so candles
     // stay byte-identical); the rest derive sensible colours from the same up/down/gold
@@ -275,8 +275,8 @@ export const Chart = forwardRef<ChartHandle, ChartProps>(
       }
     };
 
-    // Re-theme primitive (Foundation 2): applies a theme to the chart + overlay, and
-    // (Item 5) the ACTIVE price series in its own family's option shape. For the default
+    // Re-theme primitive: applies a theme to the chart + overlay, and
+    // the ACTIVE price series in its own family's option shape. For the default
     // `candles` type this is byte-identical to before (candle series gets candleOptions).
     // `opts` carries the chart/overlay options for the current tokens; the per-series
     // colours come from the live tokens (current at every call site: seed + registry +
@@ -287,7 +287,7 @@ export const Chart = forwardRef<ChartHandle, ChartProps>(
       themeActiveSeries(getActiveTokens());
     };
 
-    // ── Active-series data feed (Item 5) ────────────────────────────────────────
+    // ── Active-series data feed ────────────────────────────────────────
     // Map the real `bars` to the active series' point shape. Candles/bars take OHLC;
     // line/area/baseline take {time, value: close}; heikinashi takes the HA-transform.
     // Heikin-Ashi is recomputed here and cached in `haBars` so the per-tick path can
@@ -355,7 +355,7 @@ export const Chart = forwardRef<ChartHandle, ChartProps>(
       lastMarkers.current.map((m) => ({ time: m.time as UTCTimestamp, position: m.position, color: m.color, shape: m.shape, text: m.text })),
     );
 
-    // Switch the active render type (Item 5). Keeps the real `bars` untouched: removes the
+    // Switch the active render type. Keeps the real `bars` untouched: removes the
     // old price series, builds the new one, re-feeds the current bars in the new shape,
     // re-applies markers, and preserves the user's scroll position. No-ops when the type is
     // unchanged or the chart isn't ready. NOTE: price-lines / primitives created against the

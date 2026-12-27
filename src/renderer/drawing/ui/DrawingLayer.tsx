@@ -44,7 +44,7 @@ interface Props {
   actions?: DrawingActions;
   /** Called when the user picks "Place this trade" on a position-tool drawing. */
   onPlaceOrder?: (plan: PositionTradePlan) => void;
-  /** Mobile tier — enables the touch selection toolbar in the overlay (#9). */
+  /** Mobile tier — enables the touch selection toolbar in the overlay. */
   isMobile?: boolean;
 }
 

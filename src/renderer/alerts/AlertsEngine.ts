@@ -1,6 +1,6 @@
 /**
  * AlertsEngine — watches the live tick stream and fires price alerts exactly ONCE per
- * crossing (TERMINAL-ROADMAP area I). It subscribes to `tickBus.onAny` (every tick,
+ * crossing. It subscribes to `tickBus.onAny` (every tick,
  * for every watched symbol + account), and for each enabled, not-yet-triggered alert
  * whose `(accountId, symbol)` matches the tick, checks whether the bid has CROSSED the
  * threshold from the correct side. On a cross it: marks the alert triggered (so it

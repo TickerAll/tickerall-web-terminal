@@ -1,6 +1,6 @@
 /**
  * Pure, framework-free transforms for the chart's selectable series types
- * (Item 5 — "changing chart type does nothing"). Chart.tsx keeps the REAL OHLC
+ * ("changing chart type does nothing"). Chart.tsx keeps the REAL OHLC
  * `bars` as the single source of truth and renders the ACTIVE series by mapping
  * those bars through the helpers here. None of this mutates the input.
  *

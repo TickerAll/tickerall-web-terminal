@@ -43,7 +43,7 @@ import { ChartColorsPanel } from './settings/ChartColorsPanel';
 import { ProfilesPanel } from './settings/ProfilesPanel';
 import { ensureSettingsPanelStyles } from './settings/settingsPanelStyles';
 
-// Inject the cluster's panel CSS (incl. the "Apply to all charts" action styles) once,
+// Inject the custom panels' CSS (incl. the "Apply to all charts" action styles) once,
 // in case neither custom panel that also injects it is rendered.
 ensureSettingsPanelStyles();
 
@@ -51,7 +51,7 @@ ensureSettingsPanelStyles();
 // The canonical nav order. Sections with descriptors render generically; the three
 // SPECIAL sections (Per-chart defaults / Data & Account / Advanced) are always present
 // even though they aren't (only) descriptor-driven. Any descriptor section not listed
-// here is appended after, so a future cluster's new section still shows up.
+// here is appended after, so a new section still shows up.
 const PER_CHART = 'Per-chart defaults';
 const DATA_ACCOUNT = 'Data & Account';
 const ADVANCED = 'Advanced';
@@ -60,7 +60,7 @@ const CHART_COLORS = 'Chart Colors';
 const PROFILES = 'Profiles';
 const SPECIAL = [CHART_COLORS, PER_CHART, PROFILES, DATA_ACCOUNT, ADVANCED];
 // Known descriptor sections in display order; the special sections come last. Any
-// descriptor section NOT listed here (a future cluster's) is appended after these.
+// descriptor section NOT listed here is appended after these.
 // Chart Colors sits right after Chart; Profiles before Data/Account + Advanced.
 const PREFERRED_ORDER = ['General', 'Appearance', 'Chart', CHART_COLORS, 'Sounds', 'Alerts', PER_CHART, PROFILES, DATA_ACCOUNT, ADVANCED];
 
@@ -69,7 +69,7 @@ function useSections(): string[] {
   return useMemo(() => {
     const fromDescriptors = Array.from(new Set(SETTINGS_DESCRIPTORS.map((d) => d.section)));
     const known = new Set(PREFERRED_ORDER);
-    const extra = fromDescriptors.filter((s) => !known.has(s)); // future clusters' sections
+    const extra = fromDescriptors.filter((s) => !known.has(s)); // sections not listed above
     // Keep preferred order; drop preferred entries that have no descriptors AND aren't
     // special (so we don't show an empty "Chart" if every chart descriptor were removed).
     const ordered = PREFERRED_ORDER.filter(
@@ -101,7 +101,7 @@ export function SettingsPage({
   const q = query.trim().toLowerCase();
   const searching = q.length > 0;
 
-  // Item 4 — drag the modal by its title bar. Offset from the backdrop's centred
+  // Drag the modal by its title bar. Offset from the backdrop's centred
   // position; captured at grab so the move is a clean delta.
   const [dragPos, setDragPos] = useState({ x: 0, y: 0 });
   const startDrag = (e: React.MouseEvent) => {
@@ -288,7 +288,7 @@ function Section({
   );
 }
 
-// ── "Apply to all charts" (Item 12) ──────────────────────────────────────────
+// ── "Apply to all charts" ──────────────────────────────────────────
 // Promotes the ACTIVE chart's effective per-chartable settings to the GLOBAL base and
 // clears every chart's per-chart override of those keys, so every chart inherits the
 // same values. Destructive of per-chart overrides → a small inline two-step confirm.
@@ -435,7 +435,7 @@ function Advanced({ section }: { section: string }) {
   const resetAll = () => { resetSettings(); setStatus('All settings reset to defaults.'); };
 
   // Section choices for "reset a section" = the real top-level setting sections
-  // (derived from DEFAULT_SETTINGS, so a cluster that adds a new section is covered
+  // (derived from DEFAULT_SETTINGS, so a new section is covered
   // automatically). `schemaVersion` / `perChart` aren't user sections.
   const resetTargets = Object.keys(DEFAULT_SETTINGS).filter((k) => k !== 'schemaVersion' && k !== 'perChart');
   const [resetTarget, setResetTarget] = useState(resetTargets[0]!);

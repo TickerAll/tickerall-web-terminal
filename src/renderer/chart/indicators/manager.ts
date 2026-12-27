@@ -11,7 +11,7 @@
  * sets the context (`setContext`) when the chart's (account, symbol, timeframe)
  * changes; the manager saves the outgoing context's instances and loads the
  * incoming one's from localStorage. This keeps a per-chart indicator set without
- * touching the app settings schema (owned by another agent) — it uses its own
+ * touching the app settings schema — it uses its own
  * localStorage key namespace (`tat.indicators.v1:<context>`).
  */
 

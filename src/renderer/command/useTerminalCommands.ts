@@ -11,8 +11,8 @@
  * the timeframe/account/theme sub-commands reflect the live state) and unregisters its
  * batch on unmount.
  *
- * Adding a command later = add an entry here (or, for other clusters, call
- * `commandRegistry.register(...)` from their own module). The palette + any future
+ * Adding a command later = add an entry here (or, from another module, call
+ * `commandRegistry.register(...)`). The palette + any future
  * keymap pick it up automatically.
  */
 

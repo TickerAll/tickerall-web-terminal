@@ -1,6 +1,6 @@
 /**
- * CommandRegistry — the single source of truth for the command palette (area J /
- * Platform). A tiny framework-light observable holding the registered commands,
+ * CommandRegistry — the single source of truth for the command palette.
+ * A tiny framework-light observable holding the registered commands,
  * mirroring the repo's settings-store + DrawingStore pattern (`subscribe` +
  * `getSnapshot`/`list`) so React consumes it via `useSyncExternalStore` with no extra
  * dependency, and any imperative caller can register/unregister directly.

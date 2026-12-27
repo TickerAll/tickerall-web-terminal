@@ -26,7 +26,7 @@ export function MobileTrade({
 }) {
   const [menuFor, setMenuFor] = useState<PositionRow | null>(null); // long-press action menu target
   // Equity/free-margin/margin-level are LIVE-derived from balance + Σ floating P&L — the WS
-  // account-update carries only balance, so account.equity freezes at connect time (§MT5).
+  // account-update carries only balance, so account.equity freezes at connect time.
   const floating = positions.reduce((s, p) => s + p.profit, 0);
   const live = liveFinancials(account?.balance, account?.margin ?? 0, floating);
   const summary: [string, string][] = [
@@ -87,7 +87,7 @@ export function MobileTrade({
         </>
       )}
 
-      {/* Long-press action menu (Item 7) — same actions as the swipe (Item 5), just a more
+      {/* Long-press action menu — same actions as the swipe, just a more
           discoverable affordance. */}
       {menuFor && (
         <div className="m-actions-back" onClick={() => setMenuFor(null)}>

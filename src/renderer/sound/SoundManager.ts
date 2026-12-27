@@ -1,6 +1,6 @@
 /**
  * SoundManager — a WebAudio sound engine that SYNTHESIZES every cue from oscillators
- * + gain envelopes (TERMINAL-ROADMAP area I, the SoundEngine). There are NO binary
+ * + gain envelopes. There are NO binary
  * audio assets to bundle: every sound is generated at play time, so the build stays
  * asset-free and CSP-clean (the policy's `default-src 'self'` covers Web Audio — no
  * media element, no asset URL, nothing is ever fetched).

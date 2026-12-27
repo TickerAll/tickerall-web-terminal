@@ -15,10 +15,8 @@ export function fmtSigned(n: number): string {
   return `${n >= 0 ? '' : ''}${fmtMoney(n)}`;
 }
 
-/** Friendly display label for a historical order's ENUM_ORDER_STATE. The value (via
- *  the SDK, lowercased upstream) is one of filled | canceled | expired | rejected |
- *  partial | placed | unknown — SDK >= 0.28.0 surfaces the non-filled states from the
- *  op=0x65 sub=0x20 order stream (a cancelled limit/stop no longer silently vanishes).
+/** Friendly display label for a historical order's ENUM_ORDER_STATE. One of
+ *  filled | canceled | expired | rejected | partial | placed | unknown.
  *  Title-cased for display; an unrecognised value is capitalised as-is, never dropped. */
 export function orderStateLabel(state: string | undefined): string {
   if (!state) return '—';

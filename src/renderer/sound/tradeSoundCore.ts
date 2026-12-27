@@ -2,10 +2,8 @@
  * The open/close transition core behind the trade cues, kept free of `api` / settings
  * imports so it unit-tests under plain Node.
  *
- * WHY ACCOUNTS ARE SEEDED (): the TickerAll API replays every currently-open position as
- * `opened` on each positions subscribe (the server `the initial-positions replay`). Connecting
- * an account with open trades therefore looked like N fresh opens and chimed on launch.
- * An account stays silent until the terminal seeds it with its connect snapshot; pushes
+ * WHY ACCOUNTS ARE SEEDED: the API sends every currently-open position as `opened` on
+ * each positions subscribe, which must not sound like N fresh opens. An account stays silent until the terminal seeds it with its connect snapshot; pushes
  * before that are recorded without a cue. After seeding, a key we have not seen → open
  * cue, a known key going away → close cue. The main process subscribes BEFORE the
  * connect call resolves, so the replay usually lands pre-seed; a replay that lands after
