@@ -1,5 +1,5 @@
 /**
- * ChartColorsPanel — the custom "Chart Colors" settings section (Item 6).
+ * ChartColorsPanel — the custom "Chart Colors" settings section.
  *
  * Unlike the generic descriptor-driven `SettingRow`, chart colours have UNSET-vs-SET
  * semantics: a field left unset (absent / `''`) falls back to the active theme token,

@@ -39,7 +39,7 @@ interface Props {
   setManagerOpen: (v: boolean) => void;
 }
 
-/** localStorage key for the collapsed (hidden) toolbar state (Task 3). */
+/** localStorage key for the collapsed (hidden) toolbar state. */
 const COLLAPSE_KEY = 'tat.drawingToolbar.collapsed';
 
 function readCollapsed(): boolean {
@@ -70,7 +70,7 @@ export function DrawingToolbar({
   const isMobile = typeof document !== 'undefined'
     && document.getElementById('mt5')?.getAttribute('data-tier') === 'mobile';
 
-  // Collapsed (hidden) state — persisted so it survives reloads (Task 3). Forced off on mobile.
+  // Collapsed (hidden) state — persisted so it survives reloads. Forced off on mobile.
   const [collapsed, setCollapsed] = useState<boolean>(readCollapsed);
   const toggleCollapsed = (v: boolean) => { setCollapsed(v); writeCollapsed(v); };
 
@@ -122,7 +122,7 @@ export function DrawingToolbar({
     ? { left: pos.left, top: pos.top, transform: 'none' }
     : undefined;
 
-  // Collapsed → render only a small floating "show tools" button (Task 3). It sits
+  // Collapsed → render only a small floating "show tools" button. It sits
   // where the toolbar's grip would be (top-left of the pane) so it's predictable.
   // Never on mobile (the floating ✎ is hidden there and would strand the toolbar).
   if (collapsed && !isMobile) {
@@ -149,7 +149,7 @@ export function DrawingToolbar({
       role="toolbar"
       aria-label="Drawing tools"
     >
-      {/* header: drag grip (grab to reposition) + collapse chevron (Task 3) */}
+      {/* header: drag grip (grab to reposition) + collapse chevron */}
       <div className="dtb-head">
         <div className="dtb-grip" title="Drag to move toolbar" onMouseDown={onGripDown} aria-label="Move toolbar">⋮⋮</div>
         <button
@@ -161,7 +161,7 @@ export function DrawingToolbar({
         >‹</button>
       </div>
 
-      {/* ── Select + Measure: the cursor modes, made obvious + first (Tasks 10, 11) ── */}
+      {/* ── Select + Measure: the cursor modes, made obvious + first ── */}
       <button
         type="button"
         className={`dtb-btn ${activeTool === null ? 'on' : ''}`}

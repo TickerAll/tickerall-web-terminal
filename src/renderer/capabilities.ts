@@ -9,8 +9,7 @@
  * branding.ts reads the DOM. `platform` is a static set at boot and never changes, so a plain
  * read each call is fine.
  *
- * SAFE FALLBACKS when platform is somehow absent (renderer + its host are co-shipped, so this
- * is belt-and-suspenders): NEVER hide trading on a missing field (canTrade true).
+ * SAFE FALLBACKS when platform is somehow absent (not expected): NEVER hide trading on a missing field (canTrade true).
  */
 import type { Capabilities, HostNavItem, PlatformInfo, PlatformKind } from '../shared/types';
 
@@ -30,7 +29,7 @@ export function resolvePlatformKind(platform: PlatformInfo | undefined): Platfor
 }
 
 /** Pure resolver — exported for tests. The host-injected initial active account, or undefined
- *  when absent/blank (§29 presence: a blank value is NOT a valid account id, so it's ignored). */
+ *  when absent/blank (a blank value is NOT a valid account id, so it's ignored). */
 export function resolveActiveAccountId(platform: PlatformInfo | undefined): string | undefined {
   const id = platform?.activeAccountId?.trim();
   return id ? id : undefined;
@@ -61,7 +60,7 @@ export function getActiveAccountId(): string | undefined {
 }
 
 /** Pure resolver — exported for tests. The host-injected boot-chart symbol (web), or undefined
- *  when absent/blank (§29 presence: a blank value is not a valid instrument token). */
+ *  when absent/blank (a blank value is not a valid instrument token). */
 export function resolveActiveSymbol(platform: PlatformInfo | undefined): string | undefined {
   const s = platform?.activeSymbol?.trim();
   return s ? s : undefined;
@@ -74,12 +73,12 @@ export function resolveActiveTimeframe(platform: PlatformInfo | undefined): stri
   return t ? t : undefined;
 }
 
-/** The host-injected Studio deep-link boot-chart symbol (web), or undefined. */
+/** The host-injected deep-link boot-chart symbol (web), or undefined. */
 export function getActiveSymbol(): string | undefined {
   return resolveActiveSymbol(hostPlatform());
 }
 
-/** The host-injected Studio deep-link boot-chart timeframe token (web), or undefined. */
+/** The host-injected deep-link boot-chart timeframe token (web), or undefined. */
 export function getActiveTimeframe(): string | undefined {
   return resolveActiveTimeframe(hostPlatform());
 }
@@ -96,7 +95,7 @@ function usableIcon(icon: unknown): icon is string {
 /**
  * Pure resolver — exported for tests. The host-injected mobile bottom-bar entries, normalized:
  * non-array → `[]`; every item must carry a non-blank `id` + `label` and a usable `icon`
- * (§29 presence — a blank field is ABSENT, so the item is DROPPED rather than rendered as an
+ * (a blank field is ABSENT, so the item is DROPPED rather than rendered as an
  * empty button); `position` falls back to `'end'`; duplicate ids keep the FIRST (a repeat would
  * otherwise collide as a React key). A host that injects nothing gets `[]` and the bar renders
  * exactly the four built-in tabs.

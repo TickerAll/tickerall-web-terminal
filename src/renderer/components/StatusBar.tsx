@@ -1,5 +1,5 @@
 /**
- * StatusBar — the pinned bottom footer (Layout cluster, area C). A slim, theme-aware
+ * StatusBar — the pinned bottom footer. A slim, theme-aware
  * strip that surfaces the live session at a glance, MT5/TradingView-style:
  *
  *   connection state · active symbol+TF · bid / spread · server clock · balance /
@@ -99,7 +99,7 @@ export function StatusBar({
   // Learn the broker clock offset (broker − local) ONCE per tick, captured at the
   // moment that tick's time changes — then HOLD it. Recomputing it every render against
   // the current local clock would pin serverNow to the last tick (it'd freeze between
-  // ticks, and ticks are bursty/silent for many seconds — §"ticks are like rain"). So
+  // ticks, and ticks are bursty/silent for many seconds). So
   // the offset is frozen and serverNow advances with the 1 Hz local clock between ticks.
   const offsetRef = useRef(0);
   const lastTickRef = useRef<number | null>(null);

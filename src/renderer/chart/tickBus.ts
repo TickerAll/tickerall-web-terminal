@@ -5,8 +5,6 @@
  * ChartPane's forming-bar. It also owns the rolling per-symbol tick buffer the chart
  * rebuilds its recent bars from. Built so N charts share one broker subscription
  * (no per-pane re-subscribe) — the multi-chart seam.
- *
- * The future-tick guard + buffer trimming are verbatim from the old Terminal onTick.
  */
 
 import { api } from '../api';

@@ -1,6 +1,6 @@
 /**
- * tradeSounds — plays the trade-OPEN / trade-CLOSE cues off the live position stream
- * (TERMINAL-ROADMAP area I). `useTradeSounds()` adds a listener on `api.onPosition`
+ * tradeSounds — plays the trade-OPEN / trade-CLOSE cues off the live position stream.
+ * `useTradeSounds()` adds a listener on `api.onPosition`
  * (additive `ipcRenderer.on` in the preload) and routes each real transition through
  * `soundManager.playGated`, so the live `sounds.*` settings apply.
  *
@@ -8,7 +8,7 @@
  * partial close arrives as `position-updated` for the same ticket, and the TickerAll API replays
  * every open position as `opened` on subscribe. The terminal must call
  * `seedTradeSounds` with the connect snapshot and `resetTradeSounds` on disconnect;
- * until an account is seeded it makes no sound (see tradeSoundCore, ).
+ * until an account is seeded it makes no sound (see tradeSoundCore).
  */
 
 import { useEffect } from 'react';

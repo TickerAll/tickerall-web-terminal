@@ -1,9 +1,7 @@
 /**
  * Drawing persistence — saves/restores a pane's drawings per (account, symbol, tf)
- * via the settings store (Foundation 1). The lower-risk of the two options the
- * roadmap offers: the settings store already does atomic write-temp+rename, ordered
- * migrations, deep-merge-over-defaults and a renderer mirror — so this is a thin,
- * additive layer (the `drawing.byContext` map), NOT a new IPC channel or main file.
+ * via the settings store, which already does atomic writes, ordered migrations and
+ * deep-merge-over-defaults, so this is a thin layer (the `drawing.byContext` map).
  *
  * Scope key: `${accountId}:${symbol}:${tf}`. A drawing made on one instrument is
  * stored under that key and restored only when that exact context is shown again —

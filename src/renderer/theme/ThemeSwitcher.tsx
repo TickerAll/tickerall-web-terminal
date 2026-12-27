@@ -1,5 +1,5 @@
 /**
- * A minimal theme switcher (Foundation 2). A compact native `<select>` bound to the
+ * A minimal theme switcher. A compact native `<select>` bound to the
  * `appearance.theme` setting — changing it persists via the settings store and the
  * ThemeProvider re-applies the theme live (CSS vars + body skin class + chart re-theme)
  * with no reload. Two render styles:

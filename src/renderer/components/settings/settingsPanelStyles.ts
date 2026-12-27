@@ -1,8 +1,8 @@
 /**
  * Idempotent style injection for the custom settings panels (Chart Colors + Profiles).
  *
- * The bulk of the Settings page CSS lives in index.html, but these two panels are owned
- * by this cluster and add a few layout-only classes that index.html doesn't carry. We
+ * The bulk of the Settings page CSS lives in index.html, but these two panels
+ * add a few layout-only classes that index.html doesn't carry. We
  * inject them once here (the same inject-once-by-id pattern the ThemeProvider uses for
  * its chrome CSS) rather than touch index.html — every rule reads the theme `--vars`, so
  * it recolours with the active theme automatically. All the row / control / button /

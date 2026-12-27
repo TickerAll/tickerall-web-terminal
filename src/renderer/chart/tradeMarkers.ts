@@ -2,12 +2,11 @@
  * Which markers a trade draws on the chart — the SINGLE source both the open-position and
  * closed-trade draw branches derive from, so they can't diverge on what an ENTRY looks like.
  *
- * INVARIANT (the pinned marker spec): an ENTRY — an open position, OR a closed trade's opening leg —
+ * INVARIANT: an ENTRY — an open position, OR a closed trade's opening leg —
  * is an arrow in the side's direction WITH a side tag (BUY ▲ labelled / SELL ▼ labelled). A CLOSING
  * leg is the OPPOSITE-direction arrow with NO tag. The `entry` op therefore CARRIES its `tag`
- * structurally: you cannot describe an entry without its label. This is the 3rd open/close marker
- * regression — the open branch kept drawing an entry as an unlabelled arrow (like a close) because
- * nothing forced the two branches to agree. Now they both iterate this.
+ * structurally: you cannot describe an entry without its label. Both draw
+ * branches iterate this.
  */
 
 export type MarkerOp =

@@ -14,7 +14,7 @@
  * separators recolour with the palette — unless an explicit `chart.sessionBreaks.color`
  * override is set.
  *
- * Configured via the app settings (`chart.sessionBreaks`, Item 13): `enabled` gates the
+ * Configured via the app settings (`chart.sessionBreaks`): `enabled` gates the
  * whole overlay; `color`/`style` style the separator lines; `showSessions` toggles the
  * faint alternating session-band tint. (Replaces the old localStorage `tat.sessionBreaks`
  * toggle.) The mount surface in ChartPane passes no chart scope key, so the GLOBAL value

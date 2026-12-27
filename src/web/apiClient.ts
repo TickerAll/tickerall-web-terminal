@@ -1,9 +1,6 @@
 /**
- * the TickerAll API transport for the WEB target — raw `fetch` (REST) + a native browser
- * `WebSocket` (stream). The desktop terminal uses `the desktop app` (node) in its
- * main process; the browser can't (the SDK `require('ws')` + sets a WS
- * Authorization header, both node-only). So the web data-layer talks to the TickerAll API
- * directly: the endpoints + the stream frame-protocol are reused 1:1 from the SDK.
+ * The TickerAll API transport for the WEB target — raw `fetch` (REST) + a native browser
+ * `WebSocket` (stream).
  *
  *   - HTTP: `Authorization: Bearer <JWT>` header (browser fetch allows headers).
  *   - WS:   `wss://…/v1/stream?token=<JWT>` (browsers can't set WS headers; the TickerAll API
@@ -22,7 +19,7 @@ export interface ApiConfig {
   getToken: () => string | Promise<string>;
 }
 
-/** A mapped the TickerAll API error — carries the machine `code` + HTTP `status` so callers
+/** A mapped TickerAll API error — carries the machine `code` + HTTP `status` so callers
  *  can branch (e.g. BROKER_ACCOUNT_NOT_HOT, FREE_TIER_LIVE_REJECTED). */
 export class ApiError extends Error {
   readonly code: string;
@@ -108,10 +105,9 @@ export class ApiHttp {
 }
 
 // ── Stream ──────────────────────────────────────────────────────────────────
-// Native-WebSocket port of the SDK's stream: connect → subscribe → frames, with
-// heartbeat + exponential-backoff reconnect + resubscribe-on-reconnect. The the TickerAll API
-// frame protocol (tick / position_update / account_update / subscribed / error /
-// pong) is identical to the SDK's; only the transport (browser WS + ?token) differs.
+// Native WebSocket: connect → subscribe → frames, with heartbeat + exponential-backoff
+// reconnect + resubscribe-on-reconnect. Frames: tick / position_update / account_update /
+// subscribed / error / pong.
 
 export interface ApiTick { accountId: string; symbol: string; bid: number; ask: number; timestamp: string }
 export interface ApiPositionFrame { accountId: string; event: 'opened' | 'updated' | 'closed'; position: unknown }

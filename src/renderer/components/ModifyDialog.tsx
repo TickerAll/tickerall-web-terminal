@@ -10,7 +10,7 @@ export type ModifyTarget =
 
 /** Modify ticket — MT5's "Modify position / order" dialog. Positions edit Stop Loss /
  *  Take Profit; pending orders also edit the trigger price. It is a deliberate, typed
- *  action (no silent one-tap modify — the founding real-money rule): you enter the
+ *  action (no silent one-tap modify): you enter the
  *  levels and press Modify. An empty SL/TP field clears that level (MT5: 0 = none). */
 export function ModifyDialog({
   target, busy, onSubmit, onClose,

@@ -12,7 +12,7 @@
  * override so the chart falls back to the global value. Reads prefer the override when
  * one exists.
  *
- * §29 discipline (load-bearing): `0` and `''` are VALID values. Number inputs never
+ * Load-bearing: `0` and `''` are VALID values. Number inputs never
  * reject a 0; an empty number box is treated as "no edit yet", not as 0; presence is
  * tested with `=== undefined`, never truthiness.
  */
@@ -131,7 +131,7 @@ function Control({
   }
 
   if (control === 'number') {
-    // §29: keep the raw string so an empty box stays empty (not coerced to 0) and a
+    // Keep the raw string so an empty box stays empty (not coerced to 0) and a
     // typed 0 is honoured. Only write a finite number; an empty/partial entry no-ops.
     const num = typeof value === 'number' ? value : Number(value);
     return (

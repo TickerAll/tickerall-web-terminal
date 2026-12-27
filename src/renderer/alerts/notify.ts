@@ -3,7 +3,7 @@
  * when notifications are unavailable or not (yet) permitted. The audio is the alert cue
  * (played by the caller), so `silent: true` here avoids the OS adding its own chime.
  *
- * TWO delivery paths (2026-09-18):
+ * TWO delivery paths:
  *  - Service worker `registration.showNotification()` when a worker controls the page
  *    (the installed PWA / store app, and tickerall.com/terminal in general). Android
  *    Chrome does NOT allow the page-level `new Notification()` at all ("Illegal

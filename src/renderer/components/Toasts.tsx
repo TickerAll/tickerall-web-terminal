@@ -1,6 +1,6 @@
 /**
- * Toasts — a tiny, self-contained, theme-aware toast surface (TERMINAL-ROADMAP areas
- * I/J: the in-app alert surface). There was no toast UI in the terminal; this is it.
+ * Toasts — a tiny, self-contained, theme-aware toast surface
+ * (the in-app alert surface).
  *
  * Design: a framework-light observable (`toasts.push/dismiss`, mirroring the
  * settings-/DrawingStore pattern so React reads it via `useSyncExternalStore` with no

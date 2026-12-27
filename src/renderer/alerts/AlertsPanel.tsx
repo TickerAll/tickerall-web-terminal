@@ -1,5 +1,5 @@
 /**
- * AlertsPanel — the minimal UI to manage price alerts (TERMINAL-ROADMAP area I, the
+ * AlertsPanel — the minimal UI to manage price alerts (the
  * "alerts manager"). List / add (symbol + above|below + price) / remove /
  * enable-disable / re-arm. Theme-aware (every colour is a CSS var via the `.alerts-*`
  * rules in index.html; no hardcoded hexes).

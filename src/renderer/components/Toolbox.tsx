@@ -51,7 +51,7 @@ export function Toolbox({
   const positions = acct?.positions ?? [];
   const floating = positions.reduce((s, p) => s + p.profit, 0);
   // Equity/free-margin/margin-level are LIVE-derived (the WS account-update carries only balance,
-  // so info.equity/freeMargin/marginLevel freeze at connect time). Recompute per tick (§MT5).
+  // so info.equity/freeMargin/marginLevel freeze at connect time). Recompute per tick.
   const live = liveFinancials(info?.balance, info?.margin ?? 0, floating);
 
   // History → Positions / Orders / Deals sub-tab + the time-range filter. Filtering is

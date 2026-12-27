@@ -1,16 +1,11 @@
 /**
  * Alerts store — the persisted list of price alerts + a framework-light observable
- * over it (TERMINAL-ROADMAP area I). An alert is
+ * over it. An alert is
  * `{ id, accountId, symbol, op:'above'|'below', price, enabled, triggeredAt? }`.
  *
- * PERSISTENCE CHOICE (the lower-risk option, per the task): alerts live under the
- * already-frozen settings store at `alerts.items`, NOT a new dedicated IPC channel.
- * Rationale: the settings store + its 5 IPC channels + atomic write are already
- * shipped and live; piggy-backing on them means zero new main-process surface, zero
- * new preload forwarders, and the alerts inherit the atomic write-temp+rename + the
- * `settings:changed` broadcast for free. The schema addition is purely additive
- * (`alerts: { osNotifications, items: [] }`) with no migration, so an older
- * `settings.json` deep-merges to the new default cleanly.
+ * PERSISTENCE: alerts live in the settings store at `alerts.items`, so they share its
+ * atomic write and its `settings:changed` broadcast. Older saved settings without the
+ * section deep-merge to the default.
  *
  * This module is the single read/write seam:
  *   - `useAlerts()` — React subscription to the live list (re-renders on change).

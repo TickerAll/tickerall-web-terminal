@@ -1,5 +1,5 @@
 /**
- * MicroTickChart (#7, #16) — a small LIVE tick mini-chart for the New Order dialog. It
+ * MicroTickChart — a small LIVE tick mini-chart for the New Order dialog. It
  * accumulates the live price (re-rendered per tick via the quote prop) into a short rolling
  * buffer of {price, time} and paints it on a canvas as a proper mini-chart: an autoscaled
  * line + a PRICE axis (y, right) + a TIME axis (x, bottom), so you can read the micro-

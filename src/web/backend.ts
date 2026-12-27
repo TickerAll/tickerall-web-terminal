@@ -4,7 +4,7 @@
  * default (createTickerallBackend) so the hosted API needs no custom hooks.
  *
  * Everything the backend returns is in the renderer's own types (PositionRow,
- * ChartBar, …) — a host maps its wire format to these and never has to match
+ * ChartBar, …) — a host maps its own format to these and never has to match
  * TickerAll's endpoints or frame protocol.
  *
  * Only the non-optional methods are required to "just work" (accounts, candles,

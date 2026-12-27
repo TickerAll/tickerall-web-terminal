@@ -10,7 +10,7 @@
  * bumps a version, then notifies subscribers.
  *
  * Scope: the slice keeps one flat store. Per-(account,symbol,tf) scoping +
- * persistence (area G) layer on top later by swapping which store a pane reads — the
+ * persistence layer on top later by swapping which store a pane reads — the
  * store API doesn't change.
  */
 

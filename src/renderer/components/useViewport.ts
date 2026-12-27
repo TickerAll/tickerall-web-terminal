@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 /** Layout tier. The desktop Electron app is ALWAYS 'desktop' (the responsive layout
- *  is web-only per product spec); the web terminal reflows by viewport width. */
+ *  is web-only); the web terminal reflows by viewport width. */
 export type Tier = 'desktop' | 'tablet' | 'mobile';
 
 /** Breakpoints (px), inclusive upper bounds. Mobile ≤600, tablet 601–1024, desktop

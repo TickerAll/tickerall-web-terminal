@@ -2,11 +2,11 @@
  * MT5-EXACT indicator math — pure functions over a chart bar array.
  *
  * ⚠️ FIDELITY: MetaTrader 5's indicators use SPECIFIC documented recurrences, NOT
- * the textbook formulas. Every function here is a VERBATIM port of MetaTrader's own
- * reference indicator sources, so the overlays match the platform bar-for-bar. We
+ * the textbook formulas. The functions here follow the example
+ * indicators MetaQuotes ships with MetaTrader 5, so the lines agree with the platform. We
  * compute over the chart's `{ time, open, high, low, close, volume? }` bar.
  *
- * Load-bearing facts preserved from the ports (do NOT "simplify"):
+ * Load-bearing facts (do NOT "simplify"):
  *   - SMA  : first value at index period-1; recompute the window sum each bar
  *            (no running carry) exactly like SimpleMA's inner loop.
  *   - EMA  : buffer[0]=price[0] (no warm-up null); k = 2/(1+period).
@@ -41,7 +41,7 @@
 /** The chart bar this math operates over. `volume` is OPTIONAL — the terminal's
  *  `ChartBar` carries OHLC only; a feed that supplies (tick) volume may widen it.
  *  Volume-weighted indicators (VWAP, Volume) read `volume`/`tickVolume` if present
- *  and otherwise have no value (§29 — never fabricate volume). */
+ *  and otherwise have no value (never fabricate volume). */
 export interface IndiBar {
   time: number;
   open: number;
@@ -59,7 +59,7 @@ export interface IndiBar {
 /** A chronological series aligned 1:1 with the bars; `null` at warm-up positions. */
 export type Series = (number | null)[];
 
-// ── MT5 enum ids (mirrors the transpiler's `types.ts`) ────────────────────────
+// ── MT5 enum ids ──────────────────────────────────────────────────────────────
 
 /** ENUM_APPLIED_PRICE numeric ids. */
 export const APPLIED = {
@@ -119,7 +119,7 @@ export function appliedPrice(bar: IndiBar, applied: number): number {
 
 /** Read a bar's volume honestly: prefer the explicit field, else `volume`/`tickVolume`.
  *  Returns `null` when the feed supplied no volume at all (so the caller surfaces
- *  "no value" rather than treating 0/absent volume as real — §29). */
+ *  "no value" rather than treating 0/absent volume as real). */
 function barVolume(bar: IndiBar, useReal: boolean): number | null {
   if (useReal) return typeof bar.realVolume === 'number' ? bar.realVolume : null;
   if (typeof bar.tickVolume === 'number') return bar.tickVolume;
@@ -415,7 +415,7 @@ export interface StochasticBuffers {
  * Stochastic Oscillator. %K with slowing (null before index (kPeriod-1)+(slowing-1)),
  * %D = plain SMA of %K (the maMethod arg is IGNORED — MetaQuotes' own indicator
  * always uses SMA for %D). %D non-null from index dPeriod-1 onward (reads the %K
- * buffer where warm-up cells are treated as 0, matching the source). priceField:
+ * buffer where warm-up cells are treated as 0, as MT5 does). priceField:
  * STO_LOWHIGH(0) extremes over HIGH/LOW; STO_CLOSECLOSE(1) over CLOSE. The %K
  * numerator is always CLOSE. Needs `n > kPeriod+dPeriod+slowing`.
  */
@@ -808,7 +808,7 @@ export interface VwapResult {
   /** Session-anchored VWAP, chronological, 1:1 with `bars` (null = no value). */
   vwap: Series;
   /** Honest label for which volume weighted the average ('none' = no volume in the
-   *  feed → VWAP could not be computed; surfaced rather than fabricated, §29). */
+   *  feed → VWAP could not be computed; surfaced rather than fabricated). */
   volumeKind: VwapVolumeKind;
   /** Chronological indices where a new session began (for session separators). */
   sessionStarts: number[];
@@ -838,7 +838,7 @@ export function utcDayBoundary(
  * boundary. Weights by TICK volume by default (the only universally-available
  * volume — the result is a tick-volume VWAP, labelled as such via `volumeKind`;
  * NOT presented as real-traded-volume VWAP). A session with 0 cumulative volume
- * (or a feed with no volume) has NO value at that bar (`null`) — §29, never invent
+ * (or a feed with no volume) has NO value at that bar (`null`): never invent
  * a price.
  */
 export function vwap(bars: readonly IndiBar[], opts: VwapOptions = {}): VwapResult {
@@ -881,7 +881,7 @@ export function vwap(bars: readonly IndiBar[], opts: VwapOptions = {}): VwapResu
 // ── Volumes — Volumes ────────────────────────────
 export type VolumeKind = 'tick' | 'real' | 'none';
 
-/** Color index for the Volumes histogram (matches the source buffer 1). */
+/** Color index for the Volumes histogram (MT5's buffer 1). */
 export const VOLUME_COLOR = {
   UP: 0, // volume[i] > volume[i-1]
   DOWN: 1, // volume[i] <= volume[i-1]
@@ -908,7 +908,7 @@ export interface VolumeOptions {
 /**
  * Volumes. buffer[i]=volume[i]; color[i]=(volume[i]>volume[i-1]) ? UP : DOWN; the
  * first bar is UP by convention. Default series is TICK volume (labelled via
- * `volumeKind`; NOT passed off as real traded volume — §29). A bar with no volume
+ * `volumeKind`; NOT passed off as real traded volume). A bar with no volume
  * in the feed is `null` in `volume` (not coerced to 0). Optional Simple MA of the
  * volume series (same SimpleMA recurrence; first value at maPeriod-1).
  */
@@ -958,8 +958,8 @@ export function volume(bars: readonly IndiBar[], opts: VolumeOptions = {}): Volu
 // ╔══════════════════════════════════════════════════════════════════════════╗
 // ║  Additional MT5 indicators (iDeMarker … iFractals)                        ║
 // ║                                                                            ║
-// ║  Each is a VERBATIM port of MetaQuotes' documented recurrence (the help    ║
-// ║  pages + the stock `*` sources), composed     ║
+// ║  Each follows MetaQuotes' documented recurrence (the help pages + the       ║
+// ║  example indicators shipped with MetaTrader 5), composed                   ║
 // ║  from the SAME primitives above so the smoothing math stays identical to   ║
 // ║  iMA/iATR/iMACD. Output convention is unchanged: a CHRONOLOGICAL `Series`   ║
 // ║  aligned 1:1 with `bars`, `null` at the warm-up positions MT5 leaves empty.║
@@ -1287,7 +1287,7 @@ export function stddev(
 /**
  * Force Index = volume(i) · (MA(close,period,method)(i) − MA(close,period,method)(i-1)).
  * Default period 13, MODE_SMA, VOLUME_TICK. Reads tick (or real) volume — on a
- * feed with NO volume the whole series is `null` (§29, never fabricate). First
+ * feed with NO volume the whole series is `null` (never fabricate). First
  * value at index `period` (the MA needs index period-1, and we take its 1-bar
  * difference).
  */
@@ -1325,7 +1325,7 @@ export function force(
  * typical bars contribute to NEITHER sum (MetaQuotes' rule). negSum==0 with
  * posSum>0 → 100; both 0 → 100 (degenerate, matches the +∞ ratio guard). First
  * value at index `period` (flows need a prior bar; the window closes at `period`).
- * No volume → all `null` (§29). Default period 14, VOLUME_TICK. Bounded [0,100].
+ * No volume → all `null`. Default period 14, VOLUME_TICK. Bounded [0,100].
  */
 export function mfi(
   bars: readonly IndiBar[],
@@ -1367,7 +1367,7 @@ export function mfi(
 /**
  * On Balance Volume. OBV(0) = volume(0); OBV(i) = OBV(i-1) + (close(i)>close(i-1) ?
  * +vol(i) : close(i)<close(i-1) ? −vol(i) : 0). A running cumulative sum, value at
- * every bar. No volume in the feed → all `null` (§29). Default VOLUME_TICK.
+ * every bar. No volume in the feed → all `null`. Default VOLUME_TICK.
  */
 export function obv(bars: readonly IndiBar[], useRealVolume = false): Series {
   const n = bars.length;
@@ -1395,7 +1395,7 @@ export function obv(bars: readonly IndiBar[], useRealVolume = false): Series {
 /**
  * Accumulation/Distribution. CLV(i) = ((close-low) − (high-close)) / (high-low)
  * (0 when high==low); AD(0) = CLV(0)·vol(0); AD(i) = AD(i-1) + CLV(i)·vol(i). A
- * running cumulative line, value at every bar. No volume → all `null` (§29).
+ * running cumulative line, value at every bar. No volume → all `null`.
  * Default VOLUME_TICK.
  */
 export function ad(bars: readonly IndiBar[], useRealVolume = false): Series {

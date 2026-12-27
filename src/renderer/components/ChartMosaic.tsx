@@ -133,7 +133,7 @@ export function ChartMosaic({
   onClose: (id: string) => void;
   onMaximize: (id: string) => void;
   renderPane: (tab: ChartTab, active: boolean) => React.ReactNode;
-  /** The leaf id maximized over the rest (#11) — that leaf fills the mosaic via CSS while every
+  /** The leaf id maximized over the rest — that leaf fills the mosaic via CSS while every
    *  pane stays mounted. The head's ⤢ toggles it (onMaximize(id) again restores). */
   maximizedId?: string;
   /** A tab/leaf id being dock-dragged from OUTSIDE the mosaic (the top tab strip, on touch).
@@ -301,7 +301,7 @@ export function ChartMosaic({
     const tab = tabs.find((t) => t.id === id);
     const active = id === activeTabId;
     const hint = drop && drop.id === id ? drop.side : null;
-    const maxed = maximizedId != null && id === maximizedId; // filling the mosaic over the rest (#11)
+    const maxed = maximizedId != null && id === maximizedId; // filling the mosaic over the rest
 
     if (!tab) {
       // The tree references a tab that's gone (transient until the shell re-syncs) — show an

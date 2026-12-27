@@ -1,5 +1,5 @@
 /**
- * ThemeProvider — Foundation 2 (area B). The single place that turns the persisted
+ * ThemeProvider. The single place that turns the persisted
  * `appearance.theme` setting into live UI:
  *
  *   1. writes every `ThemeTokens` value onto `document.documentElement` as a CSS
@@ -16,7 +16,7 @@
  * keeps the chart-registry's "active tokens" in sync so a chart mounting at any time
  * seeds the right colours.
  *
- * Frozen public contract (consumed by all clusters):
+ * Public contract:
  *   useTheme() → { id, name, tokens, def }
  *   useActiveThemeTokens() → ThemeTokens
  *   useChartTheme(chartRef) → wires a ChartHandle's applyTheme to the active theme
@@ -202,7 +202,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [def.id]);
 
-  // Live-apply chart-colour overrides (Item 6): when `chart.colors` changes (a colour
+  // Live-apply chart-colour overrides: when `chart.colors` changes (a colour
   // edited, or a profile load that replaces the whole settings object), re-theme every
   // chart. chartTheme() re-reads the overrides from the store, so re-applying the
   // CURRENT tokens is enough — no token change needed.

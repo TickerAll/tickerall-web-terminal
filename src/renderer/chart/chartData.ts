@@ -1,7 +1,7 @@
 /**
  * Pure chart-data helpers — the tick-buffer bucketing + the broker-history/tick merge
- * + the hole detector. Extracted verbatim from Terminal so a ChartPane (and any future
- * N-up chart) can drive its own chart without re-implementing the recently-stabilized
+ * + the hole detector. Shared, so a ChartPane (and any
+ * N-up chart) can drive its own chart without re-implementing the
  * forming-bar / history pipeline. No React, no state — pure functions + constants.
  */
 
@@ -12,8 +12,8 @@ export const TF_SECONDS: Record<number, number> = {
   1: 60, 5: 300, 15: 900, 30: 1800, 16385: 3600, 16388: 14400, 16408: 86400, 32769: 604800, 49153: 2592000,
 };
 
-// How much of the live tick feed to keep per symbol. The broker's CANDLE endpoint
-// lags the tick stream (its forming bar freezes ~120pt behind during fast moves),
+// How much of the live tick feed to keep per symbol. Loaded candles can lag the
+// tick stream during fast moves,
 // so the chart rebuilds its recent bars from this real-time buffer on every load —
 // that's what keeps M1 consistent when you switch timeframe and come back.
 export const TICK_BUF_SECONDS = 3 * 3600; // ~3h covers the visible window on intraday TFs
@@ -66,13 +66,11 @@ export function mergeTickWindow(histBarsRaw: ChartBar[], buf: { b: number; t: nu
 }
 
 /** True if the VISIBLE window (the most recent ~chart-width bars) has a real
- *  HOLE — consecutive bars more than 3 periods apart. The fast/live candle store
- *  misses minutes for any window the broker connection wasn't streaming (e.g. it
- *  was down before the terminal opened); a hole this size is that, not a single
+ *  HOLE — consecutive bars more than 3 periods apart, so not a single
  *  silent bar. Scoped to the visible window so a genuinely-empty broker hole far
  *  back in history (unfillable, off-screen) doesn't keep triggering a refetch.
- *  When found, the loader backfills from deep history (the op=0x66 walk HAS the
- *  bars a down-window is missing). */
+ *  When found, the loader asks for a longer range, which may hold
+ *  the missing bars. */
 export function hasHole(bars: ChartBar[], tfSec: number): boolean {
   const recent = bars.slice(-90);
   for (let i = 1; i < recent.length; i++) {

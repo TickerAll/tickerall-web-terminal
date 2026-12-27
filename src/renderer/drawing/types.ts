@@ -1,15 +1,12 @@
 /**
- * Drawing-engine data model (TERMINAL-ROADMAP area G). The whole tool family
+ * Drawing-engine data model. The whole tool family
  * (lines, shapes, fibonacci, channels, gann, text, measure …) reuses this shape:
  * a drawing is a `kind` discriminator + an ordered list of data-space anchor points
  * + a style. Anchors live in DATA space — (time seconds, price) — never pixels, so a
  * drawing stays glued to the bars it was placed on through pan / zoom / live-append;
  * the CanvasOverlay re-projects them to pixels every frame.
  *
- * The vertical slice implements `'trendline'` only. The other kinds are reserved in
- * the union so the store, persistence shape, and tool registry don't need to change
- * when the tool families fan out — a new tool adds a `kind` + a renderer/hit-tester,
- * not a new store.
+ * A new tool adds a `kind` + a renderer/hit-tester, not a new store.
  */
 
 import type { DataPoint } from './CoordinateProjector';

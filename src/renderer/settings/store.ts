@@ -1,8 +1,8 @@
 /**
- * Renderer-side settings store (Foundation 1). Mirrors the main-process settings over
+ * Renderer-side settings store. Mirrors the main-process settings over
  * IPC into an external store the React hooks read from, and stays in sync via the
- * `settings:changed` broadcast. This is the frozen public contract every feature
- * cluster persists through — import the hooks from `./hooks`, or the imperative
+ * `settings:changed` broadcast. Every feature persists
+ * through it — import the hooks from `./hooks`, or the imperative
  * `getSetting`/`setSetting`/`subscribe` from here.
  */
 
@@ -48,7 +48,7 @@ export function exportSettings(): Promise<string> { return api.settingsExport();
 export function importSettings(json: string): void { void api.settingsImport(json); }
 
 /**
- * "Apply to all charts" (Item 12): promote the active chart's effective per-chartable
+ * "Apply to all charts": promote the active chart's effective per-chartable
  * settings to the GLOBAL base and clear every chart's per-chart override of those keys,
  * so all charts inherit the same values. Computed by the pure `applyChartToAll` helper
  * and persisted atomically (one full-settings replace) so the perChart deletions land —
